@@ -25,6 +25,10 @@ namespace DeskFlow.Core.Authorization.Handlers
             {
                 return;
             }
+            if(ticket.AssignedToId == null)
+            {
+                return;
+            }
 
             string userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
             string Role = context.User.FindFirstValue(ClaimTypes.Role)!;

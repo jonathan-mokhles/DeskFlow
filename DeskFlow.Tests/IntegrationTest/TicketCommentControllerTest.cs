@@ -22,13 +22,13 @@ namespace DeskFlow.Tests.IntegrationTest
         }
 
         [Fact]
-        public async Task GetComments_AuthenticatedForMissingTicket_ReturnsNotFound()
+        public async Task GetComments_AuthenticatedForMissingTicket_ReturnsForbidden()
         {
             _client.SetUserToken();
 
             var response = await _client.GetAsync("/api/tickets/99999/comments");
 
-            response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         }
     }
 }

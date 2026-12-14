@@ -95,7 +95,7 @@ namespace DeskFlow.Infrastructure.Repositories
                             DepartmentName = d != null ? d.Name : "Unknown",
                             Phone = u.PhoneNumber ?? string.Empty,
                             Email = u.Email ?? string.Empty,
-                            Role = r != null ? r.Name : "UnAssigned"
+                            Role = r != null ? r.Name! : "UnAssigned"
                         };
             return query.FirstOrDefaultAsync();
         }

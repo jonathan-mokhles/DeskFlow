@@ -50,9 +50,9 @@ namespace DeskFlow.WebAPI.Controllers
         [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> register([FromBody]RegisterUserDTO registerDTO)
         {
-             await _userService.RegisterUserAsync(registerDTO);
+             var user = await _userService.RegisterUserAsync(registerDTO);
             _logger.LogInformation("User {Email} registered successfully", registerDTO.Email);
-            return CreatedAtAction(nameof(register), new { email = registerDTO.Email }, null);
+            return CreatedAtAction(nameof(GetUserById), new { id = user.Id }, user);
         }
 
         /// <summary>

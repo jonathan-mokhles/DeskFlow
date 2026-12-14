@@ -19,7 +19,9 @@ namespace DeskFlow.Core.Services
         }
 
 
-        public async Task RegisterUserAsync(RegisterUserDTO registerDTO)
+
+
+        public async Task<ApplicationUser> RegisterUserAsync(RegisterUserDTO registerDTO)
         {
             var existingUser = await _identityService.FindByEmailAsync(registerDTO.Email);
 
@@ -48,6 +50,8 @@ namespace DeskFlow.Core.Services
             {
                 throw new ValidationException(string.Join(", ", result.Errors.Select(e => e.Description)));
             }
+
+            return newUser;
 
         }
 

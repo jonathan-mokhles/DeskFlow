@@ -1,4 +1,5 @@
 ﻿using DeskFlow.Core.Domain.Entity;
+using DeskFlow.Core.DTOs.UsersDTOs;
 using DeskFlow.Infrastructure.DbContext;
 using DeskFlow.Tests.IntegrationTest.Helpers;
 using FluentAssertions;
@@ -13,12 +14,15 @@ namespace DeskFlow.Tests.IntegrationTest
     {
         private readonly HttpClient _client;
         private readonly CustomWebApplicationFactory _factory;
+        private readonly ITestOutputHelper _output;
 
-        public DepartmentcontrollerTest(CustomWebApplicationFactory factory)
+        public DepartmentcontrollerTest(CustomWebApplicationFactory factory, ITestOutputHelper output)
         {
             _factory = factory;
             _client = factory.CreateClient();
+            _output = output;
         }
+  
 
         private void SeedDepartment(string name)
         {
@@ -59,10 +63,16 @@ namespace DeskFlow.Tests.IntegrationTest
         {
             _client.SetAdminToken();
 
-            var response = await _client.PostAsync("/api/department?name=Finance", null);
 
-            response.StatusCode.Should().Be(HttpStatusCode.Created);
+            var response = await _client.PostAsJsonAsync("/api/Department", new { Name = "Finance"});
+
             var created = await response.Content.ReadFromJsonAsync<Department>();
+
+            var content = await response.Content.ReadAsStringAsync();
+            _output.WriteLine($"Response Content: {content}");
+            response.StatusCode.Should().Be(HttpStatusCode.Created);
+            
+
             created!.Name.Should().Be("Finance");
         }
         #endregion

@@ -32,9 +32,6 @@ namespace DeskFlow.Tests.UnitTests
             _identityService = new Mock<IIdentityService>();
             _backgroundJob = new Mock<IBackgroundJobService>();
             _currentUserService = new Mock<ICurrentUserService>();
-
-            _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
-
             _ticketService = new TicketService(_unitOfWork.Object, _identityService.Object, _backgroundJob.Object, _currentUserService.Object);
             _fixture = new Fixture();
             _fixture.Behaviors.OfType<ThrowingRecursionBehavior>()
@@ -99,6 +96,7 @@ namespace DeskFlow.Tests.UnitTests
             _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(audit);
             _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
             _unitOfWork.Setup(x => x.Ticket.GetTicketUsersEmailsAsync(It.IsAny<int>())).ReturnsAsync(ticketUsersEmails);
+            _unitOfWork.Setup(x => x.User.GetManagerDepartmentEmailByCategoryIdAsync(It.IsAny<int>())).ReturnsAsync(ticketUsersEmails.ManagerEmail);
             _backgroundJob.Setup(x => x.EnqueueEmail(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()));
 
 
@@ -368,7 +366,7 @@ namespace DeskFlow.Tests.UnitTests
                 .Create();
 
             var newPriority = (int)TicketPriority.High;
-            var userId = "user-1";
+            var userId = _currentUserService.Object.UserId;
 
 
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticket.Id)).ReturnsAsync(ticket);
@@ -383,7 +381,7 @@ namespace DeskFlow.Tests.UnitTests
 
             await act.Should().NotThrowAsync();
             _unitOfWork.Verify(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()), Times.Once);
-            _unitOfWork.Verify(x => x.Ticket.UpdatePriority(ticket.Id, newPriority,userId), Times.Once);
+            _unitOfWork.Verify(x => x.Ticket.UpdatePriority(ticket.Id, newPriority, userId), Times.Once);
             _unitOfWork.Verify(x => x.CommitAsync(), Times.Once);
 
         }

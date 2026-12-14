@@ -24,10 +24,14 @@ namespace DeskFlow.Infrastructure.Repositories
 
         public async Task<DepartmentResponseDTO> CreateAsync(Department department)
         {
-            var Manager = _db.Users.FirstOrDefault(u => u.Id == department.ManagerId);
-            if (Manager == null)
+
+            if(!string.IsNullOrWhiteSpace(department.ManagerId))
             {
-                throw new NotFoundException("Manager not found");
+                var Manager = _db.Users.FirstOrDefault(u => u.Id == department.ManagerId);
+                if (Manager == null)
+                {
+                    throw new NotFoundException("Manager not found");
+                }
             }
             await _db.Departments.AddAsync(department);
             await _db.SaveChangesAsync();
@@ -36,7 +40,6 @@ namespace DeskFlow.Infrastructure.Repositories
                 Id = department.Id,
                 Name = department.Name,
                 ManagerId = department.ManagerId,
-                ManagerName = Manager.FullName
             };
         }
 

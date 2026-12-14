@@ -14,7 +14,7 @@ namespace DeskFlow.WebAPI.Controllers
     [Route("api/[controller]")]
     [ApiController]
     [Authorize(policy: "AdminOnly")]
-    
+
     public class DepartmentController : ControllerBase
     {
         IDepartmentService _departmentService;
@@ -63,7 +63,7 @@ namespace DeskFlow.WebAPI.Controllers
         public async Task<IActionResult> AddDepartment([FromBody] DepartmentCreateDTO createDTO)
         {
             var department = await _departmentService.CreateDepartmentAsync(createDTO);
-            return CreatedAtAction(nameof(GetAllDepartments), department);
+            return StatusCode(201, department);
         }
     }
 }
