@@ -133,6 +133,36 @@ namespace DeskFlow.Tests.UnitTests
 
         }
 
+        [Fact]
+        public async Task CreateTicket_ServiceRequestStartsInApproval()
+        {
+            var request = new CreateTicketDTO
+            {
+                Title = "Software access",
+                Description = "Request access to the finance application",
+                Priority = (int)TicketPriority.Medium,
+                CategoryId = 1,
+                Type = TicketTypeEnum.ServiceRequest
+            };
+            var sla = new SLASetting { ResponseTimeMinutes = 60, ResolutionTimeMinutes = 240 };
+            Ticket? createdTicket = null;
+
+            _currentUserService.Setup(x => x.UserId).Returns("requester-1");
+            _unitOfWork.Setup(x => x.SLASetting.GetByPriorityAsync(request.Priority)).ReturnsAsync(sla);
+            _unitOfWork.Setup(x => x.Ticket.CreateAsync(It.IsAny<Ticket>()))
+                .Callback<Ticket>(ticket => createdTicket = ticket)
+                .ReturnsAsync((Ticket ticket) => ticket);
+            _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
+            _unitOfWork.Setup(x => x.User.GetManagerDepartmentEmailByCategoryIdAsync(request.CategoryId)).ReturnsAsync(string.Empty);
+            _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
+
+            await _ticketService.CreateTicketAsync(request);
+
+            createdTicket.Should().NotBeNull();
+            createdTicket!.Type.Should().Be(TicketTypeEnum.ServiceRequest);
+            createdTicket.Status.Should().Be(TicketStatus.Approval);
+        }
+
         #endregion
 
         #region UpdateTicket
@@ -195,6 +225,116 @@ namespace DeskFlow.Tests.UnitTests
         }
 
 
+
+        #endregion
+
+        #region UpdateTicketStatus
+
+        [Fact]
+        public async Task UpdateTicketStatus_AdminCanChangeStatusOutsideRoleWorkflow()
+        {
+            var ticketId = 1;
+            var ticket = _fixture.Build<TicketDTO>()
+                .With(t => t.status, TicketStatus.Open)
+                .Create();
+
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Admin);
+            _currentUserService.Setup(x => x.UserId).Returns("admin-1");
+            _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
+            _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
+            _unitOfWork.Setup(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Closed, "admin-1")).Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
+
+            await _ticketService.UpdateTicketStatus(ticketId, new TicketUpdateStatusDTO { NewStatus = (int)TicketStatus.Closed });
+
+            _unitOfWork.Verify(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Closed, "admin-1"), Times.Once);
+        }
+
+        [Fact]
+        public async Task UpdateTicketStatus_AdminCannotSetUndefinedStatus()
+        {
+            var ticketId = 1;
+            var ticket = _fixture.Build<TicketDTO>()
+                .With(t => t.status, TicketStatus.Open)
+                .Create();
+
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Admin);
+            _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
+
+            var act = async () => await _ticketService.UpdateTicketStatus(
+                ticketId,
+                new TicketUpdateStatusDTO { NewStatus = 0 });
+
+            await act.Should().ThrowAsync<BusinessRuleViolationException>();
+            _unitOfWork.Verify(x => x.Ticket.UpdateStatus(It.IsAny<int>(), It.IsAny<TicketStatus>(), It.IsAny<string>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task UpdateTicketStatus_ManagerCanApproveServiceRequest()
+        {
+            const int ticketId = 1;
+            var ticket = _fixture.Build<TicketDTO>()
+                .With(t => t.Type, TicketTypeEnum.ServiceRequest)
+                .With(t => t.status, TicketStatus.Approval)
+                .Create();
+
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Manager);
+            _currentUserService.Setup(x => x.UserId).Returns("manager-1");
+            _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
+            _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
+            _unitOfWork.Setup(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Open, "manager-1")).Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
+
+            await _ticketService.UpdateTicketStatus(ticketId, new TicketUpdateStatusDTO { NewStatus = (int)TicketStatus.Open });
+
+            _unitOfWork.Verify(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Open, "manager-1"), Times.Once);
+        }
+
+        [Fact]
+        public async Task UpdateTicketStatus_IncidentCannotUseServiceRequestApprovalTransition()
+        {
+            const int ticketId = 1;
+            var ticket = _fixture.Build<TicketDTO>()
+                .With(t => t.Type, TicketTypeEnum.Incident)
+                .With(t => t.status, TicketStatus.Open)
+                .Create();
+
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Manager);
+            _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
+
+            var act = async () => await _ticketService.UpdateTicketStatus(
+                ticketId,
+                new TicketUpdateStatusDTO { NewStatus = (int)TicketStatus.Approval });
+
+            await act.Should().ThrowAsync<BusinessRuleViolationException>();
+            _unitOfWork.Verify(x => x.Ticket.UpdateStatus(It.IsAny<int>(), It.IsAny<TicketStatus>(), It.IsAny<string>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task UpdateTicketStatus_ManagerRejectingServiceRequestNotifiesRequester()
+        {
+            const int ticketId = 1;
+            var ticket = _fixture.Build<TicketDTO>()
+                .With(t => t.Type, TicketTypeEnum.ServiceRequest)
+                .With(t => t.status, TicketStatus.Approval)
+                .Create();
+            var emails = new TicketUsersEmails { ReporterEmail = "requester@example.com" };
+
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Manager);
+            _currentUserService.Setup(x => x.UserId).Returns("manager-1");
+            _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
+            _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
+            _unitOfWork.Setup(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Canceled, "manager-1")).Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.Ticket.GetTicketUsersEmailsAsync(ticketId)).ReturnsAsync(emails);
+            _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
+
+            await _ticketService.UpdateTicketStatus(ticketId, new TicketUpdateStatusDTO { NewStatus = (int)TicketStatus.Canceled });
+
+            _backgroundJob.Verify(x => x.EnqueueEmail(
+                "requester@example.com",
+                "Ticket Canceled",
+                It.Is<string>(message => message.Contains(ticketId.ToString()))), Times.Once);
+        }
 
         #endregion
 
@@ -269,6 +409,31 @@ namespace DeskFlow.Tests.UnitTests
             var act = async () => await _ticketService.AssignTechnician(ticketId, newTechnicianId);
 
             await act.Should().ThrowAsync<BusinessRuleViolationException>();
+        }
+
+        [Fact]
+        public async Task AssignTechnician_AdminCanAssignTechnicianFromAnotherDepartment()
+        {
+            var ticketId = 1;
+            var newTechnicianId = "tech-2";
+            var ticket = _fixture.Build<TicketDTO>()
+                .With(t => t.DepartmentId, 1)
+                .With(t => t.AssignedToFullname, (string?)null)
+                .Create();
+            var technician = new ApplicationUser { Id = newTechnicianId, DepartmentId = 2, FullName = "Tech User" };
+
+            _currentUserService.Setup(x => x.UserId).Returns("admin-1");
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Admin);
+            _currentUserService.Setup(x => x.DeptId).Returns(1);
+            _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
+            _identityService.Setup(x => x.FindByIdAsync(newTechnicianId)).ReturnsAsync(technician);
+            _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
+            _unitOfWork.Setup(x => x.Ticket.AssignTechnician(ticketId, newTechnicianId, "admin-1")).Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
+
+            await _ticketService.AssignTechnician(ticketId, newTechnicianId);
+
+            _unitOfWork.Verify(x => x.Ticket.AssignTechnician(ticketId, newTechnicianId, "admin-1"), Times.Once);
         }
 
         [Fact]

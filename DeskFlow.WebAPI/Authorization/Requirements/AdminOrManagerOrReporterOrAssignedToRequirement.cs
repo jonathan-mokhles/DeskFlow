@@ -5,8 +5,8 @@ using System.Text;
 
 namespace DeskFlow.Core.Authorization.Requirements
 {
-    public class ReporterOnlyRequirement : IAuthorizationRequirement
+    public class AdminOrManagerOrReporterOrAssignedToRequirement : IAuthorizationRequirement
     {
-        public ReporterOnlyRequirement() { }
+        public AdminOrManagerOrReporterOrAssignedToRequirement() { }
     }
 }

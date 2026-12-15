@@ -17,6 +17,7 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
         public TicketUrgency Urgency { get; set; }
         public string Priority { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
+        public string Type { get; set; } = string.Empty;
         public string? CategoryName { get; set; } = string.Empty;
         public string? DepartmentName { get; set; } = string.Empty;
         public string? AssignedToName { get; set; }

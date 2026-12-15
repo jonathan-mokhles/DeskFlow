@@ -15,6 +15,9 @@ namespace DeskFlow.Core.Mappings
                 Impact = dto.Impact,
                 Urgency = dto.Urgency,
                 CategoryId = dto.CategoryId
+                Priority = (TicketPriority)dto.Priority,
+                CategoryId = dto.CategoryId,
+                Type = dto.Type
             };
         }
 
@@ -44,6 +47,7 @@ namespace DeskFlow.Core.Mappings
                 SLAResolutionDeadline = ticket.SLAResolutionDeadline,
                 SLAResponseBreached = ticket.SLAResponseBreached,
                 SLAResolutionBreached = ticket.SLAResolutionBreached,
+                Type = ticket.Type,
                 AssignedToId = ticket.AssignedToId,
                 AssignedToFullname = ticket.AssignedTo?.FullName,
                 ReportedById = ticket.ReportedById,
@@ -61,6 +65,7 @@ namespace DeskFlow.Core.Mappings
                 Urgency = ticket.Urgency,
                 Priority = ticket.Priority.ToString(),
                 Status = ticket.Status.ToString(),
+                Type = ticket.Type.ToString(),
                 CategoryName = ticket.Category?.Name ?? string.Empty,
                 DepartmentName = ticket.Category?.Department?.Name ?? string.Empty,
                 AssignedToName = ticket.AssignedTo?.FullName,
@@ -81,6 +86,7 @@ namespace DeskFlow.Core.Mappings
                 Urgency = ticket.Urgency,
                 Priority = ticket.Priority,
                 Status = ticket.Status,
+                Type = ticket.Type,
                 CreatedDate = ticket.CreatedDate,
                 AssignedDate = ticket.AssignedDate,
                 ResolvedDate = ticket.ResolvedDate,

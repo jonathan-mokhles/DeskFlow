@@ -28,6 +28,7 @@ namespace DeskFlow.Core.Domain.Entity
 
         [Required]
         public TicketStatus Status { get; set; }
+        public TicketTypeEnum Type { get; set; } = TicketTypeEnum.Incident;
 
         // References
         [Required]

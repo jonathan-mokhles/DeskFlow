@@ -18,6 +18,7 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
         public TicketUrgency Urgency { get; set; }
         public TicketPriority Priority { get; set; }
         public TicketStatus Status { get; set; }
+        public TicketTypeEnum Type { get; set; }
 
         // Dates
         public DateTime CreatedDate { get; set; }

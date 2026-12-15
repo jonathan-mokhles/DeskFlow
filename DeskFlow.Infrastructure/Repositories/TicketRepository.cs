@@ -76,6 +76,7 @@ namespace DeskFlow.Infrastructure.Repositories
                 Urgency = t.Urgency,
                 Priority = t.Priority.ToString(),
                 Status = t.Status.ToString(),
+                Type = t.Type.ToString(),
                 AssignedToName = t.AssignedTo != null ? t.AssignedTo.FullName : null,
                 ReportedByName = t.ReportedBy != null ? t.ReportedBy.FullName : null,
                 SLAResponseBreached = t.SLAResponseBreached,
@@ -120,6 +121,7 @@ namespace DeskFlow.Infrastructure.Repositories
                 Urgency = t.Urgency,
                 Priority = t.Priority,
                 Status = t.Status,
+                Type = t.Type,
                 CreatedDate = t.CreatedDate,
                 AssignedDate = t.AssignedDate,
                 ResolvedDate = t.ResolvedDate,
@@ -179,6 +181,7 @@ namespace DeskFlow.Infrastructure.Repositories
                     SLAResponseBreached = t.SLAResponseBreached,
                     SLAResolutionBreached = t.SLAResolutionBreached,
                     status = t.Status,
+                    Type = t.Type,
                     ReportedById = t.ReportedById,
                     AssignedToId = t.AssignedToId,
                     AssignedToFullname = t.AssignedTo != null ? t.AssignedTo.FullName : null
@@ -219,7 +222,7 @@ namespace DeskFlow.Infrastructure.Repositories
         public async Task<IEnumerable<int>> GetTicketIdsResponseDeadlineBreachedAsync()
         {
             return await _db.Tickets
-                .Where(t => !t.SLAResponseBreached && t.SLAResponseDeadline < DateTime.UtcNow && t.Status == TicketStatus.Open)
+                .Where(t => !t.SLAResponseBreached && t.SLAResponseDeadline < DateTime.UtcNow && (t.Status == TicketStatus.Open || t.Status == TicketStatus.Approval))
                 .Select(t => t.Id)
                 .ToListAsync();
                 

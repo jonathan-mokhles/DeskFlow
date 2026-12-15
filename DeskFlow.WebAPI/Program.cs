@@ -67,22 +67,22 @@ builder.Services.AddAuthorization( options =>
 
 
          options.AddPolicy("ManagerOrReporterOrAssignedTo", policy =>
-             policy.Requirements.Add(new ManagerOrReporterOrAssignedToRequirement()));
+             policy.Requirements.Add(new AdminOrManagerOrReporterOrAssignedToRequirement()));
          options.AddPolicy("ManagerOrAdmin", policy =>
              policy.Requirements.Add(new ManagerOrAdminRequirement()));
          options.AddPolicy("ReporterOnly", policy =>
-             policy.Requirements.Add(new ReporterOnlyRequirement()));
+             policy.Requirements.Add(new AdminOrReporterOnlyRequirement()));
          options.AddPolicy("ManagerOrTechnician", policy =>
-             policy.Requirements.Add(new ManagerOrTechnicianRequirement()));
+             policy.Requirements.Add(new AdminOrManagerOrTechnicianRequirement()));
          options.AddPolicy("AdminOrManagerOrSelf", policy =>
              policy.Requirements.Add(new AdminOrManagerOrUserRequirement()));
      });
 
-builder.Services.AddScoped<IAuthorizationHandler,ManagerOrReporterOrAssignedToHandler >();
+builder.Services.AddScoped<IAuthorizationHandler,AdminOrManagerOrReporterOrAssignedToHandler >();
 builder.Services.AddScoped<IAuthorizationHandler,ManagerOrAdminHandler >();
-builder.Services.AddScoped<IAuthorizationHandler,ReporterOnlyHandler >();
+builder.Services.AddScoped<IAuthorizationHandler,AdminOrReporterOnlyHandler >();
 builder.Services.AddScoped<IAuthorizationHandler,AdminOrManagerOrUserHandler >();
-builder.Services.AddScoped<IAuthorizationHandler,ManagerOrTechnicianHandler >();
+builder.Services.AddScoped<IAuthorizationHandler,AdminOrManagerOrTechnicianHandler >();
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("Mail"));
