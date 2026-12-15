@@ -1,4 +1,5 @@
 ﻿using DeskFlow.Core.DTOs.shared;
+using DeskFlow.Core.Enums;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -9,6 +10,8 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
     {
         public int? Status { get; set; }
         public int? Priority { get; set; }
+        public TicketImpact? Impact { get; set; }
+        public TicketUrgency? Urgency { get; set; }
         public int? DepartmentId { get; set; }
         public int? categoryId { get; set; }
         public string? ReporterId { get; set; }

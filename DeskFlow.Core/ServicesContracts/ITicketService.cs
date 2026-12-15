@@ -18,7 +18,7 @@ namespace DeskFlow.Core.ServicesContracts
 
         public Task UpdateTicketAsync(Ticket updateTicket);
         public Task UpdateTicketStatus(int ticketId, TicketUpdateStatusDTO statusDTO);
-        public Task UpdateTicketPriority(int ticketId, int newPriority);
+        public Task UpdateTicketImpactUrgencyAsync(int ticketId, TicketImpactUrgencyUpdateDTO updateDTO);
         public Task AssignTechnician(int ticketId, string newtechnicianId);
         public Task DeleteTicket(int ticketId);
 

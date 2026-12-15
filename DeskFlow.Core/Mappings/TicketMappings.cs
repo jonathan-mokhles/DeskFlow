@@ -12,7 +12,8 @@ namespace DeskFlow.Core.Mappings
             {
                 Title = dto.Title,
                 Description = dto.Description,
-                Priority = (TicketPriority)dto.Priority,
+                Impact = dto.Impact,
+                Urgency = dto.Urgency,
                 CategoryId = dto.CategoryId
             };
         }
@@ -24,7 +25,8 @@ namespace DeskFlow.Core.Mappings
                 Id = dto.Id,
                 Title = dto.Title,
                 Description = dto.Description,
-                Priority = (TicketPriority)dto.Priority,
+                Impact = dto.Impact,
+                Urgency = dto.Urgency,
                 CategoryId = dto.CategoryId
             };
         }
@@ -36,6 +38,12 @@ namespace DeskFlow.Core.Mappings
                 Id = ticket.Id,
                 DepartmentId = ticket.Category?.DepartmentId ?? 0,
                 priority = ticket.Priority,
+                Impact = ticket.Impact,
+                Urgency = ticket.Urgency,
+                SLAResponseDeadline = ticket.SLAResponseDeadline,
+                SLAResolutionDeadline = ticket.SLAResolutionDeadline,
+                SLAResponseBreached = ticket.SLAResponseBreached,
+                SLAResolutionBreached = ticket.SLAResolutionBreached,
                 AssignedToId = ticket.AssignedToId,
                 AssignedToFullname = ticket.AssignedTo?.FullName,
                 ReportedById = ticket.ReportedById,
@@ -49,6 +57,8 @@ namespace DeskFlow.Core.Mappings
             {
                 Id = ticket.Id,
                 Title = ticket.Title,
+                Impact = ticket.Impact,
+                Urgency = ticket.Urgency,
                 Priority = ticket.Priority.ToString(),
                 Status = ticket.Status.ToString(),
                 CategoryName = ticket.Category?.Name ?? string.Empty,
@@ -67,6 +77,8 @@ namespace DeskFlow.Core.Mappings
                 Id = ticket.Id,
                 Title = ticket.Title,
                 Description = ticket.Description,
+                Impact = ticket.Impact,
+                Urgency = ticket.Urgency,
                 Priority = ticket.Priority,
                 Status = ticket.Status,
                 CreatedDate = ticket.CreatedDate,

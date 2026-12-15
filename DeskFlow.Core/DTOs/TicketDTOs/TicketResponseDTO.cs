@@ -13,6 +13,8 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
     {
         public int Id { get; set; }
         public string Title { get; set; } = string.Empty;
+        public TicketImpact Impact { get; set; }
+        public TicketUrgency Urgency { get; set; }
         public string Priority { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public string? CategoryName { get; set; } = string.Empty;

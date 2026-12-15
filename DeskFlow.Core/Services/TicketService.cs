@@ -31,13 +31,16 @@ namespace DeskFlow.Core.Services
 
         public async Task<Ticket> CreateTicketAsync(CreateTicketDTO ticketDTO)
         {
-            SLASetting? slaSetting = await _unitOfWork.SLASetting.GetByPriorityAsync(ticketDTO.Priority);
+            ValidateImpactAndUrgency(ticketDTO.Impact, ticketDTO.Urgency);
+            TicketPriority priority = PriorityCalculationRules.Calculate(ticketDTO.Impact, ticketDTO.Urgency);
+            SLASetting? slaSetting = await _unitOfWork.SLASetting.GetByPriorityAsync((int)priority);
             if (slaSetting == null)
             {
-                throw new ValidationException("SLA settings not found for the specified priority.");
+                throw new ValidationException($"SLA settings not found for priority {priority}.");
             }
 
             Ticket ticket = ticketDTO.ToEntity();
+            ticket.Priority = priority;
             ticket.Status = TicketStatus.Open;
             ticket.ReportedById = _currentUser.UserId;
             ticket.CreatedDate = DateTime.UtcNow;
@@ -55,7 +58,7 @@ namespace DeskFlow.Core.Services
                 ChangeType = "Created",
                 ChangedDate = ticket.CreatedDate,
                 OldValue = null,
-                NewValue = $"Title: {ticket.Title}, Description: {ticket.Description}, Priority: {ticket.Priority}, Status: {ticket.Status}, CategoryId: {ticket.CategoryId}"
+                NewValue = $"Title: {ticket.Title}, Description: {ticket.Description}, Impact: {ticket.Impact}, Urgency: {ticket.Urgency}, Priority: {ticket.Priority}, Status: {ticket.Status}, CategoryId: {ticket.CategoryId}"
             };
             await _unitOfWork.TicketAuditLog.CreateAsync(auditLog);
             var managerEmail = await _unitOfWork.User.GetManagerDepartmentEmailByCategoryIdAsync(ticketDTO.CategoryId);
@@ -86,17 +89,43 @@ namespace DeskFlow.Core.Services
 
         public async Task UpdateTicketAsync(Ticket updateTicket)
         {
+            ValidateImpactAndUrgency(updateTicket.Impact, updateTicket.Urgency);
             var existingTicket = await _unitOfWork.Ticket.GetTicketAsync(updateTicket.Id);
-            if(existingTicket == null)
+            if (existingTicket == null)
             {
                 throw new TicketNotFoundException();
             }
+
+            TicketPriority newPriority = PriorityCalculationRules.Calculate(updateTicket.Impact, updateTicket.Urgency);
+            updateTicket.Priority = newPriority;
+            updateTicket.LastModifiedById = _currentUser.UserId;
+            updateTicket.SLAResponseDeadline = existingTicket.SLAResponseDeadline;
+            updateTicket.SLAResolutionDeadline = existingTicket.SLAResolutionDeadline;
+            updateTicket.SLAResponseBreached = existingTicket.SLAResponseBreached;
+            updateTicket.SLAResolutionBreached = existingTicket.SLAResolutionBreached;
+
+            if (existingTicket.priority != newPriority)
+            {
+                SLASetting? slaSetting = await _unitOfWork.SLASetting.GetByPriorityAsync((int)newPriority);
+                if (slaSetting == null)
+                {
+                    throw new ValidationException($"SLA settings not found for priority {newPriority}.");
+                }
+
+                updateTicket.SLAResponseDeadline = DateTime.UtcNow.AddMinutes(slaSetting.ResponseTimeMinutes);
+                updateTicket.SLAResolutionDeadline = DateTime.UtcNow.AddMinutes(slaSetting.ResolutionTimeMinutes);
+                updateTicket.SLAResponseBreached = false;
+                updateTicket.SLAResolutionBreached = false;
+            }
+
             await _unitOfWork.TicketAuditLog.CreateAsync(new TicketAuditLog
             {
                 TicketId = updateTicket.Id,
                 ChangedById = _currentUser.UserId,
                 ChangeType = "Updated Ticket",
                 ChangedDate = DateTime.UtcNow,
+                OldValue = $"Impact: {existingTicket.Impact}, Urgency: {existingTicket.Urgency}, Priority: {existingTicket.priority}",
+                NewValue = $"Impact: {updateTicket.Impact}, Urgency: {updateTicket.Urgency}, Priority: {newPriority}"
             });
             await _unitOfWork.Ticket.UpdateAsync(updateTicket);
             await _unitOfWork.CommitAsync();
@@ -112,24 +141,59 @@ namespace DeskFlow.Core.Services
             return ticket;
         }
 
-        public async Task UpdateTicketPriority(int ticketId, int newPriority)
+        public async Task UpdateTicketImpactUrgencyAsync(int ticketId, TicketImpactUrgencyUpdateDTO updateDTO)
         {
-            TicketDTO? ticket = await _unitOfWork.Ticket.GetTicketAsync(ticketId);
-            if (ticket == null)
+            ValidateImpactAndUrgency(updateDTO.Impact, updateDTO.Urgency);
+            TicketDTO? currentTicket = await _unitOfWork.Ticket.GetTicketAsync(ticketId);
+            if (currentTicket == null)
             {
                 throw new TicketNotFoundException();
             }
+
+            TicketPriority newPriority = PriorityCalculationRules.Calculate(updateDTO.Impact, updateDTO.Urgency);
+            if (currentTicket.Impact == updateDTO.Impact && currentTicket.Urgency == updateDTO.Urgency)
+            {
+                return;
+            }
+
+            Ticket ticket = new Ticket
+            {
+                Id = ticketId,
+                Impact = updateDTO.Impact,
+                Urgency = updateDTO.Urgency,
+                Priority = newPriority,
+                SLAResponseDeadline = currentTicket.SLAResponseDeadline,
+                SLAResolutionDeadline = currentTicket.SLAResolutionDeadline,
+                SLAResponseBreached = currentTicket.SLAResponseBreached,
+                SLAResolutionBreached = currentTicket.SLAResolutionBreached,
+                LastModifiedById = _currentUser.UserId
+            };
+
+            if (currentTicket.priority != newPriority)
+            {
+                SLASetting? slaSetting = await _unitOfWork.SLASetting.GetByPriorityAsync((int)newPriority);
+                if (slaSetting == null)
+                {
+                    throw new ValidationException($"SLA settings not found for priority {newPriority}.");
+                }
+
+                ticket.SLAResponseDeadline = DateTime.UtcNow.AddMinutes(slaSetting.ResponseTimeMinutes);
+                ticket.SLAResolutionDeadline = DateTime.UtcNow.AddMinutes(slaSetting.ResolutionTimeMinutes);
+                ticket.SLAResponseBreached = false;
+                ticket.SLAResolutionBreached = false;
+            }
+
             await _unitOfWork.TicketAuditLog.CreateAsync(new TicketAuditLog
             {
-                TicketId = ticket.Id,
+                TicketId = ticketId,
                 ChangedById = _currentUser.UserId,
-                ChangeType = "Updated Priority",
+                ChangeType = "Updated Impact and Urgency",
                 ChangedDate = DateTime.UtcNow,
-                OldValue = ((TicketPriority)ticket.priority).ToString(),
-                NewValue = ((TicketPriority)newPriority).ToString()
+                OldValue = $"Impact: {currentTicket.Impact}, Urgency: {currentTicket.Urgency}, Priority: {currentTicket.priority}",
+                NewValue = $"Impact: {updateDTO.Impact}, Urgency: {updateDTO.Urgency}, Priority: {newPriority}"
             });
 
-            await _unitOfWork.Ticket.UpdatePriority(ticket.Id, newPriority, _currentUser.UserId);
+            await _unitOfWork.Ticket.UpdateImpactUrgencyAsync(ticket);
             await _unitOfWork.CommitAsync();
         }
 
@@ -258,6 +322,19 @@ namespace DeskFlow.Core.Services
                 {
                     _backgroundJobService.EnqueueEmail(emails.TechnicianEmail, "SLA Resolution Breached", "The SLA resolution time for your ticket has been breached.");
                 }
+            }
+        }
+
+        private static void ValidateImpactAndUrgency(TicketImpact impact, TicketUrgency urgency)
+        {
+            if (!Enum.IsDefined(typeof(TicketImpact), impact))
+            {
+                throw new BusinessRuleViolationException($"Invalid ticket impact: {impact}.");
+            }
+
+            if (!Enum.IsDefined(typeof(TicketUrgency), urgency))
+            {
+                throw new BusinessRuleViolationException($"Invalid ticket urgency: {urgency}.");
             }
         }
 

@@ -79,7 +79,7 @@ namespace DeskFlow.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Retrives all tickets with pagination and optional filtering by status, priority, department, category, reporter or assigned technician.
+        /// Retrieves tickets with pagination and optional filtering by status, impact, urgency, priority, department, category, reporter, or assigned technician.
         /// </summary>
         /// <param name="queryParams">The query parameters for filtering and pagination.</param>
         /// <returns>A list of tickets matching the specified criteria.</returns>
@@ -92,7 +92,7 @@ namespace DeskFlow.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Udpate all ticket details except status, assigned technician and priority.
+        /// Updates ticket details other than status and assigned technician. Priority is calculated from impact and urgency.
         /// </summary>
         /// <remarks> Only the reporter, assigned technician, manager of the department or admin can update the ticket details.</remarks>
         /// <param name="id">The unique identifier of the ticket to update. Cannot be null or empty.</param>
@@ -182,40 +182,26 @@ namespace DeskFlow.WebAPI.Controllers
 
 
         /// <summary>
-        /// Updates the priority of the specified ticket.
+        /// Updates the impact and urgency of a ticket; priority is recalculated from those values.
         /// </summary>
-        /// <param name="ticketId">The unique identifier of the ticket to update.</param>
-        /// <param name="newPriority">The new priority value to assign to the ticket. Must be an integer between 1 and 3, inclusive.</param>
-        /// <returns>A result indicating the outcome of the operation. Returns 204 No Content if the update is successful, or 400
-        /// Bad Request if the new priority value is invalid.</returns>
-        [HttpPatch("{ticketId}/priority")]
+        [HttpPatch("{ticketId}/impact-urgency")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
-        public async Task<ActionResult> UpdateTicketPriority(int ticketId, int newPriority)
+        public async Task<ActionResult> UpdateTicketImpactUrgency(int ticketId, TicketImpactUrgencyUpdateDTO updateDTO)
         {
-            if(newPriority < 1 || newPriority >4)
-            {
-                return BadRequest(new ApiErrorResponse
-                {
-                    Message = "Invalid priority value. Priority must be between 1 and 3.",
-                    Errors = new List<string> { "Priority value out of range." },
-                    TraceId = HttpContext.TraceIdentifier
-                });
-            }
-
             var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "ManagerOrTechnician");
-            if(!authorizationResult.Succeeded)
+            if (!authorizationResult.Succeeded)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse
                 {
-                    Message = "You do not have permission to change this ticket's priority.",
+                    Message = "You do not have permission to change this ticket's impact or urgency.",
                     Errors = new List<string> { "Unauthorized access." },
                     TraceId = HttpContext.TraceIdentifier
                 });
             }
 
-            await _ticketService.UpdateTicketPriority(ticketId, newPriority);
+            await _ticketService.UpdateTicketImpactUrgencyAsync(ticketId, updateDTO);
             return NoContent();
         }
 

@@ -10,6 +10,12 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
         public int Id { get; set; }
         public int DepartmentId { get; set; }
         public TicketPriority priority { get; set; }
+        public TicketImpact Impact { get; set; }
+        public TicketUrgency Urgency { get; set; }
+        public DateTime SLAResponseDeadline { get; set; }
+        public DateTime SLAResolutionDeadline { get; set; }
+        public bool SLAResponseBreached { get; set; }
+        public bool SLAResolutionBreached { get; set; }
         public string? AssignedToId { get; set; } = null;
         public string? AssignedToFullname { get; set; }
         public string? ReportedById { get; set; }

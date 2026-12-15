@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
+using DeskFlow.Core.Enums;
 
 namespace DeskFlow.Core.DTOs.TicketDTOs
 {
@@ -15,8 +16,11 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
         [Required]
         public string Description { get; set; } = string.Empty;
 
-        [Required]
-        public int Priority { get; set; }
+        [EnumDataType(typeof(TicketImpact))]
+        public TicketImpact Impact { get; set; }
+
+        [EnumDataType(typeof(TicketUrgency))]
+        public TicketUrgency Urgency { get; set; }
 
         [Required]
         public int CategoryId { get; set; }

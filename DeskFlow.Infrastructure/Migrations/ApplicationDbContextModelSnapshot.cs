@@ -17,7 +17,7 @@ namespace DeskFlow.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.2")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -257,6 +257,9 @@ namespace DeskFlow.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("Impact")
+                        .HasColumnType("int");
+
                     b.Property<string>("LastModifiedById")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -293,6 +296,9 @@ namespace DeskFlow.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Urgency")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 

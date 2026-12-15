@@ -282,14 +282,14 @@
         </member>
         <member name="M:DeskFlow.WebAPI.Controllers.TicketsController.GetAllTickets(DeskFlow.Core.DTOs.TicketDTOs.TicketQueryParams)">
             <summary>
-            Retrives all tickets with pagination and optional filtering by status, priority, department, category, reporter or assigned technician.
+            Retrieves tickets with pagination and optional filtering by status, impact, urgency, priority, department, category, reporter, or assigned technician.
             </summary>
             <param name="queryParams">The query parameters for filtering and pagination.</param>
             <returns>A list of tickets matching the specified criteria.</returns>
         </member>
         <member name="M:DeskFlow.WebAPI.Controllers.TicketsController.UpdateTicket(System.Int32,DeskFlow.Core.DTOs.TicketDTOs.UpdateTicketDTO)">
             <summary>
-            Udpate all ticket details except status, assigned technician and priority.
+            Updates ticket details other than status and assigned technician. Priority is calculated from impact and urgency.
             </summary>
             <remarks> Only the reporter, assigned technician, manager of the department or admin can update the ticket details.</remarks>
             <param name="id">The unique identifier of the ticket to update. Cannot be null or empty.</param>
@@ -317,14 +317,10 @@
             <returns>A result indicating the outcome of the operation. Returns a 204 No Content response if the assignment is
             successful.</returns>
         </member>
-        <member name="M:DeskFlow.WebAPI.Controllers.TicketsController.UpdateTicketPriority(System.Int32,System.Int32)">
+        <member name="M:DeskFlow.WebAPI.Controllers.TicketsController.UpdateTicketImpactUrgency(System.Int32,DeskFlow.Core.DTOs.TicketDTOs.TicketImpactUrgencyUpdateDTO)">
             <summary>
-            Updates the priority of the specified ticket.
+            Updates the impact and urgency of a ticket; priority is recalculated from those values.
             </summary>
-            <param name="ticketId">The unique identifier of the ticket to update.</param>
-            <param name="newPriority">The new priority value to assign to the ticket. Must be an integer between 1 and 3, inclusive.</param>
-            <returns>A result indicating the outcome of the operation. Returns 204 No Content if the update is successful, or 400
-            Bad Request if the new priority value is invalid.</returns>
         </member>
         <member name="M:DeskFlow.WebAPI.Controllers.TicketsController.DeleteTicket(System.Int32)">
             <summary>

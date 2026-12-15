@@ -45,8 +45,15 @@ namespace DeskFlow.Tests.UnitTests
         [Fact]
         public async Task CreteTicket_WithMissingSLA_ThrowValidationException()
         {
-            CreateTicketDTO ticketDTO = _fixture.Create<CreateTicketDTO>();
-            _unitOfWork.Setup(x => x.SLASetting.GetByPriorityAsync(ticketDTO.Priority)).ReturnsAsync((SLASetting)null);
+            CreateTicketDTO ticketDTO = new CreateTicketDTO
+            {
+                Title = "Issue",
+                Description = "Details",
+                CategoryId = 1,
+                Impact = TicketImpact.Low,
+                Urgency = TicketUrgency.Low
+            };
+            _unitOfWork.Setup(x => x.SLASetting.GetByPriorityAsync((int)TicketPriority.Low)).ReturnsAsync((SLASetting)null);
 
 
             var act = async  () => await _ticketService.CreateTicketAsync(ticketDTO);
@@ -56,8 +63,20 @@ namespace DeskFlow.Tests.UnitTests
         [Fact]
         public async Task CreteTicket_WithValidData_AddTicket()
         {
-            var ticketDTO = _fixture.Create<CreateTicketDTO>();
-            var SLA = _fixture.Create<SLASetting>();
+            var ticketDTO = new CreateTicketDTO
+            {
+                Title = "Issue",
+                Description = "Details",
+                CategoryId = 1,
+                Impact = TicketImpact.High,
+                Urgency = TicketUrgency.High
+            };
+            var SLA = new SLASetting
+            {
+                Priority = TicketPriority.Critical,
+                ResponseTimeMinutes = 30,
+                ResolutionTimeMinutes = 240
+            };
             TicketUsersEmails ticketUsersEmails = new TicketUsersEmails
             {
                 ManagerEmail = "manager@example.com",
@@ -69,7 +88,9 @@ namespace DeskFlow.Tests.UnitTests
             {
                 Title = ticketDTO.Title,
                 Description = ticketDTO.Description,
-                Priority = (TicketPriority)ticketDTO.Priority,
+                Impact = ticketDTO.Impact,
+                Urgency = ticketDTO.Urgency,
+                Priority = TicketPriority.Critical,
                 Status = TicketStatus.Open,
                 CategoryId = ticketDTO.CategoryId,
                 ReportedById = "userId",
@@ -100,8 +121,10 @@ namespace DeskFlow.Tests.UnitTests
             _backgroundJob.Setup(x => x.EnqueueEmail(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()));
 
 
-            var act = async  () => await _ticketService.CreateTicketAsync(ticketDTO);
-             await act.Should().NotThrowAsync();
+            Ticket createdTicket = await _ticketService.CreateTicketAsync(ticketDTO);
+            createdTicket.Impact.Should().Be(TicketImpact.High);
+            createdTicket.Urgency.Should().Be(TicketUrgency.High);
+            createdTicket.Priority.Should().Be(TicketPriority.Critical);
             _unitOfWork.Verify(x => x.Ticket.CreateAsync(It.IsAny<Ticket>()),Times.Once);
             _unitOfWork.Verify(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()),Times.Once);
             _unitOfWork.Verify(x => x.CommitAsync(),Times.Once);
@@ -117,7 +140,10 @@ namespace DeskFlow.Tests.UnitTests
         [Fact]
         public async Task UpdateTicket_WithWrongId_ThrowNotFoundException()
         {
-            Ticket UpdateDTO = _fixture.Create<Ticket>();
+            Ticket UpdateDTO = _fixture.Build<Ticket>()
+                .With(t => t.Impact, TicketImpact.Low)
+                .With(t => t.Urgency, TicketUrgency.Low)
+                .Create();
             _unitOfWork.Setup(x =>  x.Ticket.GetTicketAsync(UpdateDTO.Id)).ReturnsAsync((TicketDTO)null);
 
             var act = async  () => await _ticketService.UpdateTicketAsync(UpdateDTO);
@@ -127,19 +153,43 @@ namespace DeskFlow.Tests.UnitTests
         [Fact]
         public async Task UpdateTicket_ValidData_UpdateTicket()
         {
-            Ticket UpdateDTO = _fixture.Create<Ticket>();
-            TicketDTO ticketDTO = _fixture.Create<TicketDTO>();
+            Ticket UpdateDTO = _fixture.Build<Ticket>()
+                .With(t => t.Impact, TicketImpact.High)
+                .With(t => t.Urgency, TicketUrgency.High)
+                .Create();
+            TicketDTO ticketDTO = _fixture.Build<TicketDTO>()
+                .With(t => t.priority, TicketPriority.Low)
+                .With(t => t.Impact, TicketImpact.Low)
+                .With(t => t.Urgency, TicketUrgency.Low)
+                .With(t => t.SLAResponseDeadline, DateTime.UtcNow.AddMinutes(10))
+                .With(t => t.SLAResolutionDeadline, DateTime.UtcNow.AddMinutes(20))
+                .Create();
+            var sla = new SLASetting
+            {
+                Priority = TicketPriority.Critical,
+                ResponseTimeMinutes = 30,
+                ResolutionTimeMinutes = 240
+            };
+            Ticket? persistedTicket = null;
 
             _currentUserService.Setup(x => x.UserId).Returns("userId");
-            _unitOfWork.Setup(x =>  x.Ticket.GetTicketAsync(UpdateDTO.Id)).ReturnsAsync(ticketDTO);
+            _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(UpdateDTO.Id)).ReturnsAsync(ticketDTO);
+            _unitOfWork.Setup(x => x.SLASetting.GetByPriorityAsync((int)TicketPriority.Critical)).ReturnsAsync(sla);
             _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
-            _unitOfWork.Setup(x => x.Ticket.UpdateAsync(It.IsAny<Ticket>())).Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.Ticket.UpdateAsync(It.IsAny<Ticket>()))
+                .Callback<Ticket>(ticket => persistedTicket = ticket)
+                .Returns(Task.CompletedTask);
 
-            var act = async  () => await _ticketService.UpdateTicketAsync(UpdateDTO);
-            await act.Should().NotThrowAsync();
-            _unitOfWork.Verify(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()),Times.Once);
-            _unitOfWork.Verify(x => x.Ticket.UpdateAsync(It.IsAny<Ticket>()),Times.Once);
-            _unitOfWork.Verify(x => x.CommitAsync(),Times.Once);
+            await _ticketService.UpdateTicketAsync(UpdateDTO);
+
+            persistedTicket.Should().NotBeNull();
+            persistedTicket!.Priority.Should().Be(TicketPriority.Critical);
+            persistedTicket.SLAResponseBreached.Should().BeFalse();
+            persistedTicket.SLAResolutionBreached.Should().BeFalse();
+            persistedTicket.LastModifiedById.Should().Be("userId");
+            _unitOfWork.Verify(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()), Times.Once);
+            _unitOfWork.Verify(x => x.Ticket.UpdateAsync(It.IsAny<Ticket>()), Times.Once);
+            _unitOfWork.Verify(x => x.CommitAsync(), Times.Once);
 
 
         }
@@ -355,35 +405,58 @@ namespace DeskFlow.Tests.UnitTests
 
         #endregion
 
-        #region UpdateTicketPriority
+        #region UpdateTicketImpactUrgency
 
         [Fact]
-        public async Task UpdateTicketPriority_WithValidData_CreatesAuditLogAndUpdatesPriority()
+        public async Task UpdateTicketImpactUrgency_RecalculatesPriorityAndRefreshesSla()
         {
-            var ticket = _fixture.Build<TicketDTO>()
-                .With(t => t.Id, 7)
+            const int ticketId = 7;
+            const string userId = "manager-1";
+            var currentTicket = _fixture.Build<TicketDTO>()
+                .With(t => t.Id, ticketId)
                 .With(t => t.priority, TicketPriority.Low)
+                .With(t => t.Impact, TicketImpact.Low)
+                .With(t => t.Urgency, TicketUrgency.Low)
+                .With(t => t.SLAResponseDeadline, DateTime.UtcNow.AddMinutes(10))
+                .With(t => t.SLAResolutionDeadline, DateTime.UtcNow.AddMinutes(20))
+                .With(t => t.SLAResponseBreached, true)
+                .With(t => t.SLAResolutionBreached, true)
                 .Create();
+            var sla = new SLASetting
+            {
+                Priority = TicketPriority.High,
+                ResponseTimeMinutes = 120,
+                ResolutionTimeMinutes = 480
+            };
+            Ticket? updatedTicket = null;
 
-            var newPriority = (int)TicketPriority.High;
-            var userId = _currentUserService.Object.UserId;
-
-
-            _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticket.Id)).ReturnsAsync(ticket);
-
+            _currentUserService.Setup(x => x.UserId).Returns(userId);
+            _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(currentTicket);
+            _unitOfWork.Setup(x => x.SLASetting.GetByPriorityAsync((int)TicketPriority.High)).ReturnsAsync(sla);
             _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()))
                 .ReturnsAsync(new TicketAuditLog());
-            _unitOfWork.Setup(x => x.Ticket.UpdatePriority(ticket.Id, newPriority,userId)).Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.Ticket.UpdateImpactUrgencyAsync(It.IsAny<Ticket>()))
+                .Callback<Ticket>(ticket => updatedTicket = ticket)
+                .Returns(Task.CompletedTask);
             _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
 
+            await _ticketService.UpdateTicketImpactUrgencyAsync(ticketId, new TicketImpactUrgencyUpdateDTO
+            {
+                Impact = TicketImpact.Medium,
+                Urgency = TicketUrgency.High
+            });
 
-            var act = async () => await _ticketService.UpdateTicketPriority(ticket.Id, newPriority);
-
-            await act.Should().NotThrowAsync();
+            updatedTicket.Should().NotBeNull();
+            updatedTicket!.Priority.Should().Be(TicketPriority.High);
+            updatedTicket.Impact.Should().Be(TicketImpact.Medium);
+            updatedTicket.Urgency.Should().Be(TicketUrgency.High);
+            updatedTicket.SLAResponseBreached.Should().BeFalse();
+            updatedTicket.SLAResolutionBreached.Should().BeFalse();
+            updatedTicket.SLAResponseDeadline.Should().BeAfter(DateTime.UtcNow);
+            updatedTicket.SLAResolutionDeadline.Should().BeAfter(updatedTicket.SLAResponseDeadline);
             _unitOfWork.Verify(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()), Times.Once);
-            _unitOfWork.Verify(x => x.Ticket.UpdatePriority(ticket.Id, newPriority, userId), Times.Once);
+            _unitOfWork.Verify(x => x.Ticket.UpdateImpactUrgencyAsync(It.IsAny<Ticket>()), Times.Once);
             _unitOfWork.Verify(x => x.CommitAsync(), Times.Once);
-
         }
 
         #endregion

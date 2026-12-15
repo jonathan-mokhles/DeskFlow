@@ -40,6 +40,14 @@ namespace DeskFlow.Infrastructure.Repositories
             {
                 query = query.Where(t => (int)t.Priority == queryParams.Priority);
             }
+            if (queryParams.Impact is not null)
+            {
+                query = query.Where(t => t.Impact == queryParams.Impact.Value);
+            }
+            if (queryParams.Urgency is not null)
+            {
+                query = query.Where(t => t.Urgency == queryParams.Urgency.Value);
+            }
             if (!string.IsNullOrEmpty(queryParams.AssignedToId))
             {
                 query = query.Where(t => t.AssignedToId != null && t.AssignedToId == queryParams.AssignedToId);
@@ -64,6 +72,8 @@ namespace DeskFlow.Infrastructure.Repositories
             {
                 Id = t.Id,
                 Title = t.Title,
+                Impact = t.Impact,
+                Urgency = t.Urgency,
                 Priority = t.Priority.ToString(),
                 Status = t.Status.ToString(),
                 AssignedToName = t.AssignedTo != null ? t.AssignedTo.FullName : null,
@@ -80,10 +90,16 @@ namespace DeskFlow.Infrastructure.Repositories
             await _db.Tickets.Where(t => t.Id == ticket.Id).ExecuteUpdateAsync(t => t
                 .SetProperty(t => t.Title, ticket.Title)
                 .SetProperty(t => t.Description, ticket.Description)
-                .SetProperty(t => t.Priority, (TicketPriority)ticket.Priority)
+                .SetProperty(t => t.Impact, ticket.Impact)
+                .SetProperty(t => t.Urgency, ticket.Urgency)
+                .SetProperty(t => t.Priority, ticket.Priority)
                 .SetProperty(t => t.CategoryId, ticket.CategoryId)
+                .SetProperty(t => t.SLAResponseDeadline, ticket.SLAResponseDeadline)
+                .SetProperty(t => t.SLAResponseBreached, ticket.SLAResponseBreached)
+                .SetProperty(t => t.SLAResolutionDeadline, ticket.SLAResolutionDeadline)
+                .SetProperty(t => t.SLAResolutionBreached, ticket.SLAResolutionBreached)
                 .SetProperty(t => t.LastModifiedDate, DateTime.UtcNow)
-                .SetProperty(t => t.LastModifiedById, t => t.ReportedById)
+                .SetProperty(t => t.LastModifiedById, ticket.LastModifiedById)
                 );
         }
 
@@ -100,6 +116,8 @@ namespace DeskFlow.Infrastructure.Repositories
                 Id = t.Id,
                 Title = t.Title,
                 Description = t.Description,
+                Impact = t.Impact,
+                Urgency = t.Urgency,
                 Priority = t.Priority,
                 Status = t.Status,
                 CreatedDate = t.CreatedDate,
@@ -126,9 +144,18 @@ namespace DeskFlow.Infrastructure.Repositories
             await _db.Tickets.Where(t => t.Id == ticketId).ExecuteUpdateAsync(t => t.SetProperty(t => t.Status, newStatus).SetProperty(t => t.LastModifiedById, userID).SetProperty(t => t.LastModifiedDate, DateTime.UtcNow));
         }
 
-        public async Task UpdatePriority(int ticketId, int newPriority, string userID)
+        public async Task UpdateImpactUrgencyAsync(Ticket ticket)
         {
-            await _db.Tickets.Where(t => t.Id == ticketId).ExecuteUpdateAsync(t => t.SetProperty(t => t.Priority, (TicketPriority)newPriority).SetProperty(t => t.LastModifiedById, userID).SetProperty(t => t.LastModifiedDate, DateTime.UtcNow));
+            await _db.Tickets.Where(t => t.Id == ticket.Id).ExecuteUpdateAsync(t => t
+                .SetProperty(t => t.Impact, ticket.Impact)
+                .SetProperty(t => t.Urgency, ticket.Urgency)
+                .SetProperty(t => t.Priority, ticket.Priority)
+                .SetProperty(t => t.SLAResponseDeadline, ticket.SLAResponseDeadline)
+                .SetProperty(t => t.SLAResponseBreached, ticket.SLAResponseBreached)
+                .SetProperty(t => t.SLAResolutionDeadline, ticket.SLAResolutionDeadline)
+                .SetProperty(t => t.SLAResolutionBreached, ticket.SLAResolutionBreached)
+                .SetProperty(t => t.LastModifiedById, ticket.LastModifiedById)
+                .SetProperty(t => t.LastModifiedDate, DateTime.UtcNow));
         }
 
         public async Task AssignTechnician(int ticketId, string technicianId, string userID)
@@ -145,6 +172,12 @@ namespace DeskFlow.Infrastructure.Repositories
                     Id = t.Id,
                     DepartmentId = t.Category.DepartmentId,
                     priority = t.Priority,
+                    Impact = t.Impact,
+                    Urgency = t.Urgency,
+                    SLAResponseDeadline = t.SLAResponseDeadline,
+                    SLAResolutionDeadline = t.SLAResolutionDeadline,
+                    SLAResponseBreached = t.SLAResponseBreached,
+                    SLAResolutionBreached = t.SLAResolutionBreached,
                     status = t.Status,
                     ReportedById = t.ReportedById,
                     AssignedToId = t.AssignedToId,

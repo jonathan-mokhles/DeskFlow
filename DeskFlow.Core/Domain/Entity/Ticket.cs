@@ -18,6 +18,12 @@ namespace DeskFlow.Core.Domain.Entity
         public string Description { get; set; } = string.Empty;
 
         [Required]
+        public TicketImpact Impact { get; set; }
+
+        [Required]
+        public TicketUrgency Urgency { get; set; }
+
+        [Required]
         public TicketPriority Priority { get; set; }
 
         [Required]
