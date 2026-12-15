@@ -10,14 +10,14 @@ using System.Text;
 
 namespace DeskFlow.Core.Authorization.Handlers
 {
-    public class ManagerOrTechnicianHandler : AuthorizationHandler<ManagerOrTechnicianRequirement, int>
+    public class AdminOrManagerOrTechnicianHandler : AuthorizationHandler<AdminOrManagerOrTechnicianRequirement, int>
     {
         private readonly ITicketRepository _ticketRepository;
-        public ManagerOrTechnicianHandler(ITicketRepository ticketRepository)
+        public AdminOrManagerOrTechnicianHandler(ITicketRepository ticketRepository)
         {
             _ticketRepository = ticketRepository;
         }
-        protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, ManagerOrTechnicianRequirement requirement, int resource)
+        protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AdminOrManagerOrTechnicianRequirement requirement, int resource)
         {
             var ticket = await _ticketRepository.GetTicketAsync(resource);
             if (ticket == null)
@@ -26,6 +26,12 @@ namespace DeskFlow.Core.Authorization.Handlers
                 return;
             }
             string role = context.User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value!;
+            if (role == nameof(RoleEnum.Admin))
+            {
+                context.Succeed(requirement);
+                return;
+            }
+
             int deptID = int.Parse(context.User.Claims.FirstOrDefault(c => c.Type == "DeptId")?.Value ?? "0");
             if ((role == nameof(RoleEnum.Manager)|| role == nameof(RoleEnum.Technician)) && deptID == ticket.DepartmentId)
             {

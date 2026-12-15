@@ -133,7 +133,7 @@ namespace DeskFlow.WebAPI.Controllers
                 });
             }
 
-            if (comment.UserID != userId )
+            if (comment.UserID != userId && !User.IsInRole(nameof(RoleEnum.Admin)))
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse
                 {

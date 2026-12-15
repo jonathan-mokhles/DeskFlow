@@ -31,6 +31,11 @@ namespace DeskFlow.Core.Services
 
         public async Task<Ticket> CreateTicketAsync(CreateTicketDTO ticketDTO)
         {
+            if (!Enum.IsDefined(typeof(TicketTypeEnum), ticketDTO.Type))
+            {
+                throw new BusinessRuleViolationException($"Invalid ticket type: {ticketDTO.Type}.");
+            }
+
             SLASetting? slaSetting = await _unitOfWork.SLASetting.GetByPriorityAsync(ticketDTO.Priority);
             if (slaSetting == null)
             {
@@ -38,7 +43,7 @@ namespace DeskFlow.Core.Services
             }
 
             Ticket ticket = ticketDTO.ToEntity();
-            ticket.Status = TicketStatus.Open;
+            ticket.Status = ticket.Type == TicketTypeEnum.ServiceRequest ? TicketStatus.Approval : TicketStatus.Open;
             ticket.ReportedById = _currentUser.UserId;
             ticket.CreatedDate = DateTime.UtcNow;
             ticket.LastModifiedDate = DateTime.UtcNow;
@@ -55,7 +60,7 @@ namespace DeskFlow.Core.Services
                 ChangeType = "Created",
                 ChangedDate = ticket.CreatedDate,
                 OldValue = null,
-                NewValue = $"Title: {ticket.Title}, Description: {ticket.Description}, Priority: {ticket.Priority}, Status: {ticket.Status}, CategoryId: {ticket.CategoryId}"
+                NewValue = $"Title: {ticket.Title}, Description: {ticket.Description}, Type: {ticket.Type}, Priority: {ticket.Priority}, Status: {ticket.Status}, CategoryId: {ticket.CategoryId}"
             };
             await _unitOfWork.TicketAuditLog.CreateAsync(auditLog);
             var managerEmail = await _unitOfWork.User.GetManagerDepartmentEmailByCategoryIdAsync(ticketDTO.CategoryId);
@@ -142,7 +147,12 @@ namespace DeskFlow.Core.Services
                 throw new TicketNotFoundException();
             }
 
-            if(!TicketStatusRules.TransitionRules.Any(x => x.From == ticket.status && x.Role == Role && x.To == (TicketStatus)statusDTO.NewStatus))
+            if (!Enum.IsDefined(typeof(TicketStatus), statusDTO.NewStatus))
+            {
+                throw new BusinessRuleViolationException($"Invalid ticket status: {statusDTO.NewStatus}.");
+            }
+
+            if (Role != RoleEnum.Admin && !TicketStatusRules.IsAllowed(ticket.Type, ticket.status, (TicketStatus)statusDTO.NewStatus, Role))
             {
                 throw new BusinessRuleViolationException($"User with role {_currentUser.Role} is not allowed to change status from {ticket.status} to {(TicketStatus)statusDTO.NewStatus}.");
             }
@@ -180,7 +190,7 @@ namespace DeskFlow.Core.Services
             {
                 throw new NotFoundException("Technician not found.");
             }
-            if(NewAssigned.DepartmentId != _currentUser.DeptId)
+            if (_currentUser.Role != RoleEnum.Admin && NewAssigned.DepartmentId != _currentUser.DeptId)
             {
                 throw new BusinessRuleViolationException("Cannot assign technician from a different department.");
             }
@@ -278,10 +288,13 @@ namespace DeskFlow.Core.Services
                     }
                     break;
                 case TicketStatus.Canceled:
+                    if (!string.IsNullOrEmpty(usersEmails.ReporterEmail))
+                    {
+                        _backgroundJobService.EnqueueEmail(usersEmails.ReporterEmail, "Ticket Canceled", $"Your ticket with ID {ticketId} has been canceled. Please check the system for details.");
+                    }
                     if (!string.IsNullOrEmpty(usersEmails.TechnicianEmail))
                     {
-                        _backgroundJobService.EnqueueEmail(usersEmails.TechnicianEmail, "Ticket Canceled", $"ticket with ID {ticketId} has been canceled. Please check the system for details.");
-                        return;
+                        _backgroundJobService.EnqueueEmail(usersEmails.TechnicianEmail, "Ticket Canceled", $"Ticket with ID {ticketId} has been canceled. Please check the system for details.");
                     }
                     break;
                 default:

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
+using DeskFlow.Core.Enums;
 
 namespace DeskFlow.Core.DTOs.TicketDTOs
 {
@@ -20,5 +21,7 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
 
         [Required]
         public int CategoryId { get; set; }
+
+        public TicketTypeEnum Type { get; set; } = TicketTypeEnum.Incident;
     }
 }

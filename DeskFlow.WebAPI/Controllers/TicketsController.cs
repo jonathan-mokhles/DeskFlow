@@ -146,6 +146,17 @@ namespace DeskFlow.WebAPI.Controllers
                     TraceId = HttpContext.TraceIdentifier
                 });
             }
+            var result = await _authorizationService.AuthorizeAsync(User, ticketId, "ManagerOrReporterOrAssignedTo");
+            if (!result.Succeeded)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse
+                {
+                    Message = "You do not have permission to view this ticket's history.",
+                    Errors = new List<string> { "Unauthorized access." },
+                    TraceId = HttpContext.TraceIdentifier
+                });
+            }
+
             await _ticketService.UpdateTicketStatus(ticketId, statusDTO);
             return NoContent();
         }

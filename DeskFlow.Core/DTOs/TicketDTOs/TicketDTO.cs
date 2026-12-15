@@ -14,5 +14,6 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
         public string? AssignedToFullname { get; set; }
         public string? ReportedById { get; set; }
         public TicketStatus status { get; set; }
+        public TicketTypeEnum Type { get; set; }
     }
 }
