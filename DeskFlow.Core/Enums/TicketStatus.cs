@@ -12,5 +12,6 @@ namespace DeskFlow.Core.Enums
         Resolved = 4,
         Canceled = 5,
         Closed = 6,
+        Approval = 7
     }
 }

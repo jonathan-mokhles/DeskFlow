@@ -11,27 +11,34 @@ using System.Text;
 
 namespace DeskFlow.Core.Authorization.Handlers
 {
-    public class ManagerOrReporterOrAssignedToHandler : AuthorizationHandler<ManagerOrReporterOrAssignedToRequirement, int>
+    public class AdminOrManagerOrReporterOrAssignedToHandler : AuthorizationHandler<AdminOrManagerOrReporterOrAssignedToRequirement, int>
     {
         private readonly ITicketRepository _ticketRepository;
-        public ManagerOrReporterOrAssignedToHandler(ITicketRepository ticketRepository)
+        public AdminOrManagerOrReporterOrAssignedToHandler(ITicketRepository ticketRepository)
         {
             _ticketRepository = ticketRepository;
         }
-        protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, ManagerOrReporterOrAssignedToRequirement requirement, int resource)
+        protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AdminOrManagerOrReporterOrAssignedToRequirement requirement, int resource)
         {
             var ticket = await _ticketRepository.GetTicketAsync(resource);
             if (ticket == null)
             {
                 return;
             }
-            if(ticket.AssignedToId == null)
+
+            string role = context.User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+            if (role == nameof(RoleEnum.Admin))
+            {
+                context.Succeed(requirement);
+                return;
+            }
+
+            if (ticket.AssignedToId == null)
             {
                 return;
             }
 
             string userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-            string Role = context.User.FindFirstValue(ClaimTypes.Role)!;
             int deptId = int.Parse(context.User.FindFirstValue("DeptId")!);
 
             if (ticket.AssignedToId == userId || ticket.ReportedById == userId)
@@ -39,7 +46,7 @@ namespace DeskFlow.Core.Authorization.Handlers
                 context.Succeed(requirement);
             }
 
-            if (Role == nameof(RoleEnum.Manager) && deptId == ticket.DepartmentId)
+            if (role == nameof(RoleEnum.Manager) && deptId == ticket.DepartmentId)
             {
                 context.Succeed(requirement);
             }
