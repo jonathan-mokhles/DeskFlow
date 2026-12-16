@@ -159,7 +159,7 @@
             Provides API endpoints for managing file attachments associated with a specific ticket. Supports retrieving,
             uploading, downloading, and deleting attachments for authorized users.
             </summary>
-            <remarks>All actions require the user to be authorized as a manager, reporter, or assigned user for
+            <remarks>All actions require the user to be an admin, reporter, or assigned user for
             the specified ticket. Endpoints are accessible under the route pattern 'api/tickets/{ticketId}/attachments'.
             File uploads must use multipart/form-data. Responses include appropriate status codes for authorization and
             resource existence.</remarks>
@@ -195,8 +195,7 @@
             <summary>
             Downloads the specified attachment file associated with a ticket.
             </summary>
-            <remarks>The user must have appropriate permissions (Manager, Reporter, or AssignedTo) for the
-            specified ticket to download the attachment. Returns a 403 status code if the user is not authorized, or a
+            <remarks>The user must be an admin, reporter, or assignee of the specified ticket to download the attachment.
             404 status code if the attachment does not exist.</remarks>
             <param name="ticketId">The unique identifier of the ticket to which the attachment belongs.</param>
             <param name="id">The unique identifier of the attachment to download.</param>
@@ -207,8 +206,7 @@
             <summary>
             Deletes the specified attachment from the given ticket.
             </summary>
-            <remarks>The user must have appropriate permissions (Manager, Reporter, or AssignedTo) to
-            delete the attachment. If the user lacks the required authorization, the operation is forbidden.</remarks>
+            <remarks>The user must be an admin, reporter, or assignee to delete the attachment. If the user lacks the required authorization, the operation is forbidden.</remarks>
             <param name="ticketId">The unique identifier of the ticket from which the attachment will be deleted.</param>
             <param name="id">The unique identifier of the attachment to delete.</param>
             <returns>An <see cref="T:Microsoft.AspNetCore.Mvc.IActionResult"/> indicating the result of the delete operation. Returns status code 200 (OK)
@@ -231,7 +229,7 @@
             <summary>
             Adds a new comment to the specified ticket.
             </summary>
-            <remarks>Admin, Depatment Manger, Assigned technician and Reported User only can comment</remarks>
+            <remarks>Admins, assigned technicians, and the reported user can comment.</remarks>
             <param name="ticketId">The unique identifier of the ticket to which the comment will be added.</param>
             <param name="commentDTO">The data for the comment to add, including content and associated ticket information. Must not be null, and
             the TicketId property must match the ticketId parameter.</param>
@@ -240,7 +238,7 @@
             <summary>
             Retrive all comments related to a specific ticket by providing the ticket's unique identifier.
             </summary>
-            <remarks>Admin, Depatment Manger, Assigned technician and Reported User only can access the comments of the ticket</remarks>
+            <remarks>Admins, assigned technicians, and the reported user can access ticket comments.</remarks>
             <param name="ticketId"></param>
             <returns></returns>
         </member>
@@ -276,7 +274,7 @@
             <summary>
             Retrive ticket by Id.
             </summary>
-            <remarks> Only the reporter, assigned technician, manager of the department or admin can access the ticket details.</remarks>
+            <remarks>Only the reporter, assigned technician, or admin can access the ticket details.</remarks>
             <param name="id"></param>
             <returns></returns>
         </member>
@@ -291,7 +289,7 @@
             <summary>
             Updates ticket details other than status and assigned technician. Priority is calculated from impact and urgency.
             </summary>
-            <remarks> Only the reporter, assigned technician, manager of the department or admin can update the ticket details.</remarks>
+            <remarks>Only the reporter or admin can update the ticket details.</remarks>
             <param name="id">The unique identifier of the ticket to update. Cannot be null or empty.</param>
             <param name="updateTicketDTO">An object containing the updated ticket details. All fields are required.</param>
             <returns>A 204 No Content response if the ticket is updated successfully; otherwise, a 400 Bad Request response containing error details.</returns>
@@ -311,7 +309,7 @@
             <summary>
             Assigns a technician to the specified support ticket.
             </summary>
-            <remarks>This action requires the caller to have the ManagerOrTechnician authorization policy.</remarks>
+            <remarks>This action requires the caller to be an Admin or a Technician in the ticket's department.</remarks>
             <param name="ticketId">The unique identifier of the support ticket to which the technician will be assigned.</param>
             <param name="newTechnicianId">The unique identifier of the technician to assign to the ticket. Cannot be null or empty.</param>
             <returns>A result indicating the outcome of the operation. Returns a 204 No Content response if the assignment is
@@ -387,7 +385,7 @@
             <summary>
             Get user deatails by id.
             </summary>
-            <remarks>Accessible for Admin, Manager and the user himself. Managers can only access users in their department.</remarks>
+            <remarks>Accessible for Admin users and the user himself.</remarks>
             <param name="id">The unique identifier of the user to retrieve. Cannot be null or empty.</param>
             <returns>A 200 OK response containing the user details if found; otherwise, a 404 Not Found response.</returns>
         </member>
@@ -395,7 +393,7 @@
             <summary>
             Retrives a list of users based on the specified query parameter.
             </summary>
-            <remarks>Accessible for Admin and Manager roles. Managers can only access users in their department.</remarks>
+            <remarks>Accessible only for Admin users.</remarks>
             <param name="query">The query parameters for filtering and pagination.</param>
             <returns>A 200 OK response containing the list of users if found; otherwise, a 404 Not Found response.</returns>
         </member>

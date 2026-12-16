@@ -36,7 +36,7 @@ namespace DeskFlow.WebAPI.Controllers
         /// <summary>
         /// Adds a new comment to the specified ticket.
         /// </summary>
-        /// <remarks>Admin, Depatment Manger, Assigned technician and Reported User only can comment</remarks>
+        /// <remarks>Admins, assigned technicians, and the reported user can comment.</remarks>
         /// <param name="ticketId">The unique identifier of the ticket to which the comment will be added.</param>
         /// <param name="commentDTO">The data for the comment to add, including content and associated ticket information. Must not be null, and
         /// the TicketId property must match the ticketId parameter.</param>
@@ -49,7 +49,7 @@ namespace DeskFlow.WebAPI.Controllers
         public async Task<IActionResult> AddComment([FromRoute] int ticketId,[FromBody] CommentCreateDTO commentDTO)
         {
 
-            var result = await _authorizationService.AuthorizeAsync(User, ticketId, "ManagerOrReporterOrAssignedTo");
+            var result = await _authorizationService.AuthorizeAsync(User, ticketId, "TicketParticipantOrAdmin");
             if (!result.Succeeded)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse
@@ -84,7 +84,7 @@ namespace DeskFlow.WebAPI.Controllers
         /// <summary>
         /// Retrive all comments related to a specific ticket by providing the ticket's unique identifier.
         /// </summary>
-        /// <remarks>Admin, Depatment Manger, Assigned technician and Reported User only can access the comments of the ticket</remarks>
+        /// <remarks>Admins, assigned technicians, and the reported user can access ticket comments.</remarks>
         /// <param name="ticketId"></param>
         /// <returns></returns>
         [HttpGet]
@@ -94,7 +94,7 @@ namespace DeskFlow.WebAPI.Controllers
         public async Task<IActionResult> GetComments(int ticketId)
         {
 
-            var result = await _authorizationService.AuthorizeAsync(User, ticketId, "ManagerOrReporterOrAssignedTo");
+            var result = await _authorizationService.AuthorizeAsync(User, ticketId, "TicketParticipantOrAdmin");
             if (!result.Succeeded)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse

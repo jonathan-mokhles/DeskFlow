@@ -17,7 +17,7 @@ DeskFlow is a full-featured help desk system that enables organizations to track
 ## Features
 
 - **JWT Authentication** with refresh token rotation
-- **Role-Based Access Control** — Admin, Manager, Technician, User
+- **Role-Based Access Control** — Admin, Technician, User
 - **Ticket Lifecycle Management** — status transitions enforced by business rules per role
 - **SLA Tracking** — automatic breach detection with hourly background jobs
 - **Audit History** — every ticket change is logged with who made it and why
@@ -69,16 +69,16 @@ DeskFlow.Tests          → Unit tests (services) + Integration tests (controlle
 
 ## Permissions Matrix
 
-| Action | Admin | Manager | Technician | User |
-|---|:---:|:---:|:---:|:---:|
-| Create/Delete/Edit Users | ✅ | ❌ | ❌ | ❌ |
-| Create Ticket | ✅ | ✅ | ✅ | ✅ |
-| Delete Ticket | ✅ | ❌ | ❌ | ❌ |
-| View Ticket | All | Dept only | Assigned only | Own only |
-| Update Status | ❌ | ✅ | ✅ | ❌ |
-| Update Priority | ❌ | ✅ | ❌ | ❌ |
-| Assign Technician | ❌ | ✅ | Self only | ❌ |
-| Manage Departments/SLA | ✅ | ❌ | ❌ | ❌ |
+| Action | Admin | Technician | User |
+|---|:---:|:---:|:---:|
+| Create/Delete/Edit Users | ✅ | ❌ | ❌ |
+| Create Ticket | ✅ | ✅ | ✅ |
+| Delete Ticket | ✅ | ❌ | ❌ |
+| View Ticket | All | Department-filtered list; assigned tickets | Own tickets |
+| Update Status | ✅ | ✅ | ❌ |
+| Update Impact/Urgency | ✅ | ✅ | ❌ |
+| Assign Technician | ✅ | Self only | ❌ |
+| Manage Departments/SLA | ✅ | ❌ | ❌ |
 
 ---
 
@@ -117,6 +117,9 @@ dotnet user-secrets set "Jwt:SecretKey" "your_secret_key" --project DeskFlow.Web
 
 # Apply migrations
 dotnet ef database update --project DeskFlow.Infrastructure --startup-project DeskFlow.WebAPI
+
+# Existing Manager role assignments are demoted to User by the RemoveManagerRole migration.
+# Reassign any elevated accounts to Technician or Admin based on their responsibilities.
 
 # Run the API
 dotnet run --project DeskFlow.WebAPI

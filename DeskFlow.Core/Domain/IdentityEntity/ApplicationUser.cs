@@ -17,7 +17,6 @@ namespace DeskFlow.Core.Domain.IdentityEntity
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         // Navigation property
-        [ForeignKey("DepartmentId")]
         public Department? Department { get; set; }
 
     }

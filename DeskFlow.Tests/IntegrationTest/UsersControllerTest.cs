@@ -34,7 +34,7 @@ namespace DeskFlow.Tests.IntegrationTest
         [Fact]
         public async Task Register_AsNonAdmin_ReturnsForbidden()
         {
-            _client.SetManagerToken();
+            _client.SetUserToken();
 
             var response = await _client.PostAsJsonAsync("/api/users", new
             {
@@ -47,6 +47,18 @@ namespace DeskFlow.Tests.IntegrationTest
                 role = "User"
             });
 
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
+
+        [Fact]
+        public async Task GetAllUsers_LegacyManagerClaim_ReturnsForbidden()
+        {
+            _client.DefaultRequestHeaders.Remove("X-Test-Role");
+            _client.DefaultRequestHeaders.Add("X-Test-Role", "Manager");
+
+            var response = await _client.GetAsync("/api/users");
+
+            _client.DefaultRequestHeaders.Remove("X-Test-Role");
             response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         }
     }

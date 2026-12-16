@@ -14,8 +14,6 @@ namespace DeskFlow.Core.Mappings
                 Description = dto.Description,
                 Impact = dto.Impact,
                 Urgency = dto.Urgency,
-                CategoryId = dto.CategoryId
-                Priority = (TicketPriority)dto.Priority,
                 CategoryId = dto.CategoryId,
                 Type = dto.Type
             };

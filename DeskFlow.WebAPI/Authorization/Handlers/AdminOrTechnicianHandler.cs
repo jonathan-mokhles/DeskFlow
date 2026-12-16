@@ -10,28 +10,34 @@ using System.Text;
 
 namespace DeskFlow.Core.Authorization.Handlers
 {
-    public class ManagerOrAdminHandler : AuthorizationHandler<ManagerOrAdminRequirement, int>
+    public class AdminOrTechnicianHandler : AuthorizationHandler<AdminOrTechnicianRequirement, int>
     {
         private readonly ITicketRepository _ticketRepository;
-        public ManagerOrAdminHandler(ITicketRepository ticketRepository)
+
+        public AdminOrTechnicianHandler(ITicketRepository ticketRepository)
         {
             _ticketRepository = ticketRepository;
         }
-        protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, ManagerOrAdminRequirement requirement, int resource)
+
+        protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AdminOrTechnicianRequirement requirement, int resource)
         {
             var ticket = await _ticketRepository.GetTicketAsync(resource);
             if (ticket == null)
             {
-                context.Fail();
                 return;
             }
-            string role = context.User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value!;
-            int deptID = int.Parse(context.User.Claims.FirstOrDefault(c => c.Type == "DeptId")?.Value ?? "0");
-            if ((role == nameof(RoleEnum.Manager) && deptID == ticket.DepartmentId) || role == nameof(RoleEnum.Admin))
+
+            if (context.User.IsInRole(nameof(RoleEnum.Admin)))
+            {
+                context.Succeed(requirement);
+                return;
+            }
+
+            int departmentId = int.TryParse(context.User.FindFirstValue("DeptId"), out var value) ? value : 0;
+            if (context.User.IsInRole(nameof(RoleEnum.Technician)) && departmentId == ticket.DepartmentId)
             {
                 context.Succeed(requirement);
             }
-            return;
         }
     }
 }

@@ -62,27 +62,21 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization( options =>
      {
-         options.AddPolicy("AdminOrManager", policy => policy.RequireRole(nameof(RoleEnum.Manager), nameof(RoleEnum.Admin)));
          options.AddPolicy("AdminOnly", policy => policy.RequireRole(nameof(RoleEnum.Admin)));
-
-
-         options.AddPolicy("ManagerOrReporterOrAssignedTo", policy =>
-             policy.Requirements.Add(new AdminOrManagerOrReporterOrAssignedToRequirement()));
-         options.AddPolicy("ManagerOrAdmin", policy =>
-             policy.Requirements.Add(new ManagerOrAdminRequirement()));
+         options.AddPolicy("TicketParticipantOrAdmin", policy =>
+             policy.Requirements.Add(new TicketParticipantRequirement()));
          options.AddPolicy("ReporterOnly", policy =>
              policy.Requirements.Add(new AdminOrReporterOnlyRequirement()));
-         options.AddPolicy("ManagerOrTechnician", policy =>
-             policy.Requirements.Add(new AdminOrManagerOrTechnicianRequirement()));
-         options.AddPolicy("AdminOrManagerOrSelf", policy =>
-             policy.Requirements.Add(new AdminOrManagerOrUserRequirement()));
+         options.AddPolicy("AdminOrTechnician", policy =>
+             policy.Requirements.Add(new AdminOrTechnicianRequirement()));
+         options.AddPolicy("AdminOrSelf", policy =>
+             policy.Requirements.Add(new AdminOrSelfRequirement()));
      });
 
-builder.Services.AddScoped<IAuthorizationHandler,AdminOrManagerOrReporterOrAssignedToHandler >();
-builder.Services.AddScoped<IAuthorizationHandler,ManagerOrAdminHandler >();
-builder.Services.AddScoped<IAuthorizationHandler,AdminOrReporterOnlyHandler >();
-builder.Services.AddScoped<IAuthorizationHandler,AdminOrManagerOrUserHandler >();
-builder.Services.AddScoped<IAuthorizationHandler,AdminOrManagerOrTechnicianHandler >();
+builder.Services.AddScoped<IAuthorizationHandler, TicketParticipantHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, AdminOrReporterOnlyHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, AdminOrSelfHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, AdminOrTechnicianHandler>();
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("Mail"));

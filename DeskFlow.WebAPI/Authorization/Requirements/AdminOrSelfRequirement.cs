@@ -2,7 +2,7 @@
 
 namespace DeskFlow.WebAPI.Authorization.Requirements
 {
-    public class AdminOrManagerOrUserRequirement : IAuthorizationRequirement
+    public class AdminOrSelfRequirement : IAuthorizationRequirement
     {
     }
 }

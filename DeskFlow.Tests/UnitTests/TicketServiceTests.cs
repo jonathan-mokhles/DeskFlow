@@ -140,7 +140,8 @@ namespace DeskFlow.Tests.UnitTests
             {
                 Title = "Software access",
                 Description = "Request access to the finance application",
-                Priority = (int)TicketPriority.Medium,
+                Impact = TicketImpact.Medium,
+                Urgency = TicketUrgency.Medium,
                 CategoryId = 1,
                 Type = TicketTypeEnum.ServiceRequest
             };
@@ -148,7 +149,7 @@ namespace DeskFlow.Tests.UnitTests
             Ticket? createdTicket = null;
 
             _currentUserService.Setup(x => x.UserId).Returns("requester-1");
-            _unitOfWork.Setup(x => x.SLASetting.GetByPriorityAsync(request.Priority)).ReturnsAsync(sla);
+            _unitOfWork.Setup(x => x.SLASetting.GetByPriorityAsync((int)TicketPriority.Medium)).ReturnsAsync(sla);
             _unitOfWork.Setup(x => x.Ticket.CreateAsync(It.IsAny<Ticket>()))
                 .Callback<Ticket>(ticket => createdTicket = ticket)
                 .ReturnsAsync((Ticket ticket) => ticket);
@@ -270,7 +271,7 @@ namespace DeskFlow.Tests.UnitTests
         }
 
         [Fact]
-        public async Task UpdateTicketStatus_ManagerCanApproveServiceRequest()
+        public async Task UpdateTicketStatus_AdminCanApproveServiceRequest()
         {
             const int ticketId = 1;
             var ticket = _fixture.Build<TicketDTO>()
@@ -278,16 +279,16 @@ namespace DeskFlow.Tests.UnitTests
                 .With(t => t.status, TicketStatus.Approval)
                 .Create();
 
-            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Manager);
-            _currentUserService.Setup(x => x.UserId).Returns("manager-1");
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Admin);
+            _currentUserService.Setup(x => x.UserId).Returns("admin-1");
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
             _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
-            _unitOfWork.Setup(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Open, "manager-1")).Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Open, "admin-1")).Returns(Task.CompletedTask);
             _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
 
             await _ticketService.UpdateTicketStatus(ticketId, new TicketUpdateStatusDTO { NewStatus = (int)TicketStatus.Open });
 
-            _unitOfWork.Verify(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Open, "manager-1"), Times.Once);
+            _unitOfWork.Verify(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Open, "admin-1"), Times.Once);
         }
 
         [Fact]
@@ -299,7 +300,7 @@ namespace DeskFlow.Tests.UnitTests
                 .With(t => t.status, TicketStatus.Open)
                 .Create();
 
-            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Manager);
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.User);
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
 
             var act = async () => await _ticketService.UpdateTicketStatus(
@@ -311,7 +312,7 @@ namespace DeskFlow.Tests.UnitTests
         }
 
         [Fact]
-        public async Task UpdateTicketStatus_ManagerRejectingServiceRequestNotifiesRequester()
+        public async Task UpdateTicketStatus_AdminRejectingServiceRequestNotifiesRequester()
         {
             const int ticketId = 1;
             var ticket = _fixture.Build<TicketDTO>()
@@ -320,11 +321,11 @@ namespace DeskFlow.Tests.UnitTests
                 .Create();
             var emails = new TicketUsersEmails { ReporterEmail = "requester@example.com" };
 
-            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Manager);
-            _currentUserService.Setup(x => x.UserId).Returns("manager-1");
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Admin);
+            _currentUserService.Setup(x => x.UserId).Returns("admin-1");
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
             _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
-            _unitOfWork.Setup(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Canceled, "manager-1")).Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.Ticket.UpdateStatus(ticketId, TicketStatus.Canceled, "admin-1")).Returns(Task.CompletedTask);
             _unitOfWork.Setup(x => x.Ticket.GetTicketUsersEmailsAsync(ticketId)).ReturnsAsync(emails);
             _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
 
@@ -523,15 +524,15 @@ namespace DeskFlow.Tests.UnitTests
         #region GetAllTickets
 
         [Fact]
-        public async Task GetAllTicketsAsync_ManagerRole_FiltersByDepartment()
+        public async Task GetAllTicketsAsync_TechnicianRole_FiltersByDepartment()
         {
             var queryParams = new TicketQueryParams();
             TicketQueryParams? captured = null;
             var expected = new List<TicketResponseDTO>();
 
-            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Manager);
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Technician);
             _currentUserService.Setup(x => x.DeptId).Returns(3);
-            _currentUserService.Setup(x => x.UserId).Returns("manager");
+            _currentUserService.Setup(x => x.UserId).Returns("technician");
 
             _unitOfWork.Setup(x => x.Ticket.GetAllAsync(It.IsAny<TicketQueryParams>()))
                 .Callback<TicketQueryParams>(p => captured = p)

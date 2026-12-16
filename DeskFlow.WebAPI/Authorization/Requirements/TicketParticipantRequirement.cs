@@ -5,8 +5,7 @@ using System.Text;
 
 namespace DeskFlow.Core.Authorization.Requirements
 {
-    public class AdminOrManagerOrReporterOrAssignedToRequirement : IAuthorizationRequirement
+    public class TicketParticipantRequirement : IAuthorizationRequirement
     {
-        public AdminOrManagerOrReporterOrAssignedToRequirement() { }
     }
 }

@@ -32,14 +32,13 @@ namespace DeskFlow.Core.Services
         public async Task<Ticket> CreateTicketAsync(CreateTicketDTO ticketDTO)
         {
             ValidateImpactAndUrgency(ticketDTO.Impact, ticketDTO.Urgency);
-            TicketPriority priority = PriorityCalculationRules.Calculate(ticketDTO.Impact, ticketDTO.Urgency);
-            SLASetting? slaSetting = await _unitOfWork.SLASetting.GetByPriorityAsync((int)priority);
             if (!Enum.IsDefined(typeof(TicketTypeEnum), ticketDTO.Type))
             {
                 throw new BusinessRuleViolationException($"Invalid ticket type: {ticketDTO.Type}.");
             }
 
-            SLASetting? slaSetting = await _unitOfWork.SLASetting.GetByPriorityAsync(ticketDTO.Priority);
+            TicketPriority priority = PriorityCalculationRules.Calculate(ticketDTO.Impact, ticketDTO.Urgency);
+            SLASetting? slaSetting = await _unitOfWork.SLASetting.GetByPriorityAsync((int)priority);
             if (slaSetting == null)
             {
                 throw new ValidationException($"SLA settings not found for priority {priority}.");
@@ -47,7 +46,6 @@ namespace DeskFlow.Core.Services
 
             Ticket ticket = ticketDTO.ToEntity();
             ticket.Priority = priority;
-            ticket.Status = TicketStatus.Open;
             ticket.Status = ticket.Type == TicketTypeEnum.ServiceRequest ? TicketStatus.Approval : TicketStatus.Open;
             ticket.ReportedById = _currentUser.UserId;
             ticket.CreatedDate = DateTime.UtcNow;
@@ -65,8 +63,7 @@ namespace DeskFlow.Core.Services
                 ChangeType = "Created",
                 ChangedDate = ticket.CreatedDate,
                 OldValue = null,
-                NewValue = $"Title: {ticket.Title}, Description: {ticket.Description}, Impact: {ticket.Impact}, Urgency: {ticket.Urgency}, Priority: {ticket.Priority}, Status: {ticket.Status}, CategoryId: {ticket.CategoryId}"
-                NewValue = $"Title: {ticket.Title}, Description: {ticket.Description}, Type: {ticket.Type}, Priority: {ticket.Priority}, Status: {ticket.Status}, CategoryId: {ticket.CategoryId}"
+                NewValue = $"Title: {ticket.Title}, Description: {ticket.Description}, Type: {ticket.Type}, Impact: {ticket.Impact}, Urgency: {ticket.Urgency}, Priority: {ticket.Priority}, Status: {ticket.Status}, CategoryId: {ticket.CategoryId}"
             };
             await _unitOfWork.TicketAuditLog.CreateAsync(auditLog);
             var managerEmail = await _unitOfWork.User.GetManagerDepartmentEmailByCategoryIdAsync(ticketDTO.CategoryId);
@@ -84,11 +81,11 @@ namespace DeskFlow.Core.Services
 
         public async Task<IEnumerable<TicketResponseDTO>> GetAllTicketsAsync(TicketQueryParams queryParams)
         {
-            if(_currentUser.Role == RoleEnum.Manager || _currentUser.Role == RoleEnum.Technician)
+            if (_currentUser.Role == RoleEnum.Technician)
             {
                 queryParams.DepartmentId = _currentUser.DeptId;
             }
-            else if(_currentUser.Role == RoleEnum.User)
+            else if (_currentUser.Role == RoleEnum.User)
             {
                 queryParams.ReporterId = _currentUser.UserId;
             }

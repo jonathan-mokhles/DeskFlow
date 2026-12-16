@@ -128,7 +128,7 @@ namespace DeskFlow.WebAPI.Controllers
         /// <summary>
         /// Get user deatails by id.
         /// </summary>
-        /// <remarks>Accessible for Admin, Manager and the user himself. Managers can only access users in their department.</remarks>
+        /// <remarks>Accessible for Admin users and the user himself.</remarks>
         /// <param name="id">The unique identifier of the user to retrieve. Cannot be null or empty.</param>
         /// <returns>A 200 OK response containing the user details if found; otherwise, a 404 Not Found response.</returns>
         [HttpGet("{id}")]
@@ -150,7 +150,7 @@ namespace DeskFlow.WebAPI.Controllers
                 return NotFound(errorResponse);
             }
 
-            var result = await _authorizationService.AuthorizeAsync(User, user, "AdminOrManagerOrSelf");
+            var result = await _authorizationService.AuthorizeAsync(User, user, "AdminOrSelf");
 
             if (!result.Succeeded)
             {
@@ -169,18 +169,14 @@ namespace DeskFlow.WebAPI.Controllers
         /// <summary>
         /// Retrives a list of users based on the specified query parameter.
         /// </summary>
-        /// <remarks>Accessible for Admin and Manager roles. Managers can only access users in their department.</remarks>
+        /// <remarks>Accessible only for Admin users.</remarks>
         /// <param name="query">The query parameters for filtering and pagination.</param>
         /// <returns>A 200 OK response containing the list of users if found; otherwise, a 404 Not Found response.</returns>
         [HttpGet]
-        [Authorize(policy: "AdminOrManager")]
+        [Authorize(policy: "AdminOnly")]
         [ProducesResponseType(typeof(List<UserResponseDTO>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAllUsers([FromQuery] UsersQueryParameters query)
         {
-            if (User.IsInRole(nameof(RoleEnum.Manager)))
-            {
-                query.DepartmentId = int.Parse(User.Claims.FirstOrDefault(c => c.Type == "DeptId")?.Value ?? "0");
-            }
             var users = await _userService.GetAllUsersAsync(query);
             return Ok(users);
         }

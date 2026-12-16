@@ -15,8 +15,8 @@ namespace DeskFlow.Core.Domain.Rules
 
         private static readonly IReadOnlyList<TransitionRule> ServiceRequestRules = new[]
         {
-            new TransitionRule { From = TicketStatus.Approval, To = TicketStatus.Open, Role = RoleEnum.Manager },
-            new TransitionRule { From = TicketStatus.Approval, To = TicketStatus.Canceled, Role = RoleEnum.Manager },
+            new TransitionRule { From = TicketStatus.Approval, To = TicketStatus.Open, Role = RoleEnum.Admin },
+            new TransitionRule { From = TicketStatus.Approval, To = TicketStatus.Canceled, Role = RoleEnum.Admin },
             new TransitionRule { From = TicketStatus.Open, To = TicketStatus.InProgress, Role = RoleEnum.Technician },
             new TransitionRule { From = TicketStatus.InProgress, To = TicketStatus.Resolved, Role = RoleEnum.Technician },
             new TransitionRule { From = TicketStatus.InProgress, To = TicketStatus.OnHold, Role = RoleEnum.Technician },

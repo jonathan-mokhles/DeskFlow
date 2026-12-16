@@ -19,7 +19,6 @@ namespace DeskFlow.Core.Domain.Entity
         public string? ManagerId { get; set; }
 
 
-        [ForeignKey("ManagerId")]
         public ApplicationUser? Manager { get; set; }
     }
 }

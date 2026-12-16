@@ -14,7 +14,7 @@ namespace DeskFlow.WebAPI.Controllers
     /// Provides API endpoints for managing file attachments associated with a specific ticket. Supports retrieving,
     /// uploading, downloading, and deleting attachments for authorized users.
     /// </summary>
-    /// <remarks>All actions require the user to be authorized as a manager, reporter, or assigned user for
+    /// <remarks>All actions require the user to be an admin, reporter, or assigned user for
     /// the specified ticket. Endpoints are accessible under the route pattern 'api/tickets/{ticketId}/attachments'.
     /// File uploads must use multipart/form-data. Responses include appropriate status codes for authorization and
     /// resource existence.</remarks>
@@ -54,7 +54,7 @@ namespace DeskFlow.WebAPI.Controllers
        
         public async Task<IActionResult> GetAttachments([FromRoute] int ticketId)
         {
-            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "ManagerOrReporterOrAssignedTo");
+            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "TicketParticipantOrAdmin");
             if (!authorizationResult.Succeeded)
             {
                 return Forbid();
@@ -78,7 +78,7 @@ namespace DeskFlow.WebAPI.Controllers
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> UploadAttachment([FromRoute] int ticketId, [FromForm] UploadFileDTO fileDTO)
         {
-            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "ManagerOrReporterOrAssignedTo");
+            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "TicketParticipantOrAdmin");
             if (!authorizationResult.Succeeded)
             {
                 return Forbid();
@@ -101,8 +101,7 @@ namespace DeskFlow.WebAPI.Controllers
         /// <summary>
         /// Downloads the specified attachment file associated with a ticket.
         /// </summary>
-        /// <remarks>The user must have appropriate permissions (Manager, Reporter, or AssignedTo) for the
-        /// specified ticket to download the attachment. Returns a 403 status code if the user is not authorized, or a
+        /// <remarks>The user must be an admin, reporter, or assignee of the specified ticket to download the attachment.
         /// 404 status code if the attachment does not exist.</remarks>
         /// <param name="ticketId">The unique identifier of the ticket to which the attachment belongs.</param>
         /// <param name="id">The unique identifier of the attachment to download.</param>
@@ -115,7 +114,7 @@ namespace DeskFlow.WebAPI.Controllers
         [Produces("application/octet-stream")]
         public async Task<IActionResult> DownloadAttachment([FromRoute] int ticketId, [FromRoute] int id)
         {
-            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "ManagerOrReporterOrAssignedTo");
+            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "TicketParticipantOrAdmin");
             if (!authorizationResult.Succeeded)
             {
                 return Forbid();
@@ -127,8 +126,7 @@ namespace DeskFlow.WebAPI.Controllers
         /// <summary>
         /// Deletes the specified attachment from the given ticket.
         /// </summary>
-        /// <remarks>The user must have appropriate permissions (Manager, Reporter, or AssignedTo) to
-        /// delete the attachment. If the user lacks the required authorization, the operation is forbidden.</remarks>
+        /// <remarks>The user must be an admin, reporter, or assignee to delete the attachment. If the user lacks the required authorization, the operation is forbidden.</remarks>
         /// <param name="ticketId">The unique identifier of the ticket from which the attachment will be deleted.</param>
         /// <param name="id">The unique identifier of the attachment to delete.</param>
         /// <returns>An <see cref="IActionResult"/> indicating the result of the delete operation. Returns status code 200 (OK)
@@ -140,7 +138,7 @@ namespace DeskFlow.WebAPI.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound, Type =typeof(ApiErrorResponse))]
         public async Task<IActionResult> DeleteAttachment([FromRoute] int ticketId, [FromRoute] int id)
         {
-            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "ManagerOrReporterOrAssignedTo");
+            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "TicketParticipantOrAdmin");
             if (!authorizationResult.Succeeded)
             {
                 return Forbid();

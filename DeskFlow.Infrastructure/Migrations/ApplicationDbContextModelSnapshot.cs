@@ -297,6 +297,9 @@ namespace DeskFlow.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
                     b.Property<int>("Urgency")
                         .HasColumnType("int");
 

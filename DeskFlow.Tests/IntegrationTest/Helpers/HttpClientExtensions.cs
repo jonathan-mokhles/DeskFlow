@@ -18,12 +18,6 @@ namespace DeskFlow.Tests.IntegrationTest.Helpers
             client.DefaultRequestHeaders.Add("X-Test-Role", "User");
         }
 
-        public static void SetManagerToken(this HttpClient client)
-        {
-            client.DefaultRequestHeaders.Remove("X-Test-Role");
-            client.DefaultRequestHeaders.Add("X-Test-Role", "Manager");
-        }
-
         public static void SetTechnicianToken(this HttpClient client)
         {
             client.DefaultRequestHeaders.Remove("X-Test-Role");
