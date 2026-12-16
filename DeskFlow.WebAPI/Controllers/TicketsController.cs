@@ -54,7 +54,7 @@ namespace DeskFlow.WebAPI.Controllers
         /// <summary>
         /// Retrive ticket by Id.
         /// </summary>
-        /// <remarks>Only the reporter, assigned technician, or admin can access the ticket details.</remarks>
+        /// <remarks>Only the reporter, assigned agent, or admin can access the ticket details.</remarks>
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet("{id}")]
@@ -79,7 +79,7 @@ namespace DeskFlow.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Retrieves tickets with pagination and optional filtering by status, impact, urgency, priority, department, category, reporter, or assigned technician.
+        /// Retrieves tickets with pagination and optional filtering by status, impact, urgency, priority, department, category, reporter, or assigned agent.
         /// </summary>
         /// <param name="queryParams">The query parameters for filtering and pagination.</param>
         /// <returns>A list of tickets matching the specified criteria.</returns>
@@ -92,7 +92,7 @@ namespace DeskFlow.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Updates ticket details other than status and assigned technician. Priority is calculated from impact and urgency.
+        /// Updates ticket details other than status and assigned agent. Priority is calculated from impact and urgency.
         /// </summary>
         /// <remarks>Only the reporter or admin can update the ticket details.</remarks>
         /// <param name="id">The unique identifier of the ticket to update. Cannot be null or empty.</param>
@@ -163,11 +163,11 @@ namespace DeskFlow.WebAPI.Controllers
 
 
         /// <summary>
-        /// Assigns a technician to the specified support ticket.
+        /// Assigns an agent to the specified support ticket.
         /// </summary>
-        /// <remarks>This action requires the caller to be an Admin or a Technician in the ticket's department.</remarks>
-        /// <param name="ticketId">The unique identifier of the support ticket to which the technician will be assigned.</param>
-        /// <param name="newTechnicianId">The unique identifier of the technician to assign to the ticket. Cannot be null or empty.</param>
+        /// <remarks>This action requires the caller to be an Admin or an Agent in the ticket's department.</remarks>
+        /// <param name="ticketId">The unique identifier of the support ticket to which the agent will be assigned.</param>
+        /// <param name="newTechnicianId">The unique identifier of the agent to assign to the ticket. Cannot be null or empty.</param>
         /// <returns>A result indicating the outcome of the operation. Returns a 204 No Content response if the assignment is
         /// successful.</returns>
         [HttpPatch("{ticketId}/assign")]
@@ -177,12 +177,12 @@ namespace DeskFlow.WebAPI.Controllers
 
         public async Task<ActionResult> AssignTechnician(int ticketId, string newTechnicianId)
         {
-            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "AdminOrTechnician");
+            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "AdminOrAgent");
             if(!authorizationResult.Succeeded)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse
                 {
-                    Message = "You do not have permission to assign a technician to this ticket.",
+                    Message = "You do not have permission to assign an agent to this ticket.",
                     Errors = new List<string> { "Unauthorized access." },
                     TraceId = HttpContext.TraceIdentifier
                 });
@@ -201,7 +201,7 @@ namespace DeskFlow.WebAPI.Controllers
         [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
         public async Task<ActionResult> UpdateTicketImpactUrgency(int ticketId, TicketImpactUrgencyUpdateDTO updateDTO)
         {
-            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "AdminOrTechnician");
+            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "AdminOrAgent");
             if (!authorizationResult.Succeeded)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse

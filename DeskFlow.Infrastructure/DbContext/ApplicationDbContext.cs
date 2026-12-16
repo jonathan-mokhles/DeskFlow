@@ -265,16 +265,9 @@ namespace DeskFlow.Infrastructure.DbContext
                 },
                 new IdentityRole
                 {
-                    Id = "2",
-                    Name = "Manager",
-                    NormalizedName = "MANAGER",
-                    ConcurrencyStamp = "b2c3d4e5-f6a7-8901-bcde-2345678901bc"
-                },
-                new IdentityRole
-                {
                     Id = "3",
-                    Name = "Technician",
-                    NormalizedName = "TECHNICIAN",
+                    Name = "Agent",
+                    NormalizedName = "AGENT",
                     ConcurrencyStamp = "c3d4e5f6-a7b8-9012-cdef-3456789012cd"
                 },
                 new IdentityRole

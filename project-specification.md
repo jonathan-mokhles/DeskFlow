@@ -28,10 +28,10 @@ DeskFlow addresses these challenges by centralizing IT support operations in one
 
 DeskFlow targets a medium-sized organization with one internal IT department divided into multiple specialized support groups, such as Service Desk Support, Network & Infrastructure, and Application Support.
 
-The system serves four main user roles:
+The system serves employees and support personnel:
 
 - **Employee (Requester):** Submits and tracks support requests.
-- **Technician (Agent):** Handles assigned tickets and resolves technical issues.
+- **Agent:** Handles assigned tickets and resolves technical issues.
 - **Support Group Leader:** Coordinates a support group and oversees ticket assignments and workload.
 - **System Administrator:** Manages users, roles, support groups, and system configurations.
 
@@ -65,9 +65,9 @@ Employees are the users who receive IT support services.
 - Respond to requests for additional information.
 - Confirm whether an issue has been resolved.
 
-## 2.2 Technician (Agent)
+## 2.2 Agent
 
-Technicians are responsible for handling and resolving IT support tickets.
+Agents are responsible for handling and resolving IT support tickets.
 
 **Responsibilities:**
 - View tickets assigned to their support group.
@@ -84,8 +84,8 @@ Support Group Leaders coordinate the activities of their respective support grou
 
 **Responsibilities:**
 - View and monitor tickets belonging to their support group.
-- Assign tickets to technicians within their group.
-- Monitor technician workloads and ticket progress.
+- Assign tickets to agents within their group.
+- Monitor agent workloads and ticket progress.
 - Reassign tickets when necessary.
 - Monitor SLA compliance within their group.
 - Oversee the group's support operations.
@@ -99,13 +99,13 @@ System Administrators are responsible for managing and configuring DeskFlow.
 - Create, update, and deactivate user accounts.
 - Manage user roles and permissions.
 - Create and manage support groups.
-- Assign technicians and leaders to support groups.
+- Assign agents and leaders to support groups.
 - Configure system-wide settings.
 - Manage system-wide SLA configurations and other administrative settings.
 
 ## 2.5 Role Access Summary
 
-| Capability | Employee | Technician | Group Leader | Admin |
+| Capability | Employee | Agent | Group Leader | Admin |
 |---|:---:|:---:|:---:|:---:|
 | Create tickets | ✓ | ✓ | ✓ | ✓ |
 | View own tickets | ✓ | ✓ | ✓ | ✓ |
@@ -119,14 +119,14 @@ System Administrators are responsible for managing and configuring DeskFlow.
 ### Access Control Rules
 
 - Employees can access only their own tickets.
-- Technicians can access tickets belonging to their assigned support groups, subject to individual assignment and authorization rules.
-- Support Group Leaders can manage tickets and technicians within their own groups.
+- Agents can access tickets belonging to their assigned support groups, subject to individual assignment and authorization rules.
+- Support Group Leaders can manage tickets and agents within their own groups.
 - System Administrators have organization-wide administrative access.
 
 ### Additional Role Rules
 
-- A technician can belong to multiple support groups.
-- A Support Group Leader can also work as a technician and handle tickets.
+- An agent can belong to multiple support groups.
+- A Support Group Leader can also work as an agent and handle tickets.
 - A user may have different responsibilities depending on their support group membership.
 
 
@@ -150,7 +150,7 @@ This section defines the main functional capabilities that DeskFlow must provide
 - **FR-009:** Administrators shall be able to assign users to one or more support groups.
 - **FR-010:** Each support group shall have a designated leader responsible for coordinating its activities.
 - **FR-011:** Each ticket shall be assigned to a support group.
-- **FR-012:** Authorized group leaders and administrators shall be able to assign tickets to technicians within the relevant support group.
+- **FR-012:** Authorized group leaders and administrators shall be able to assign tickets to agents within the relevant support group.
 - **FR-013:** The system shall allow tickets to be reassigned between support groups when necessary.
 
 ## 3.3 SLA Management
@@ -190,7 +190,7 @@ This section defines the main functional capabilities that DeskFlow must provide
 
 ## 3.8 Ticket Search and Filtering
 
-- **FR-034:** The system shall allow authorized users to search and filter tickets using relevant criteria, such as status, priority, category, support group, assigned technician, and creation date.
+- **FR-034:** The system shall allow authorized users to search and filter tickets using relevant criteria, such as status, priority, category, support group, assigned agent, and creation date.
 - **FR-035:** The system shall support pagination when retrieving ticket lists.
 
 # 4. Business Workflows
@@ -210,11 +210,11 @@ Incidents and service requests follow a structured ticket lifecycle.
 
 ### Ticket Processing
 1. A ticket is assigned to an appropriate support group.
-2. The support group leader or an authorized user assigns it to a technician.
-3. The technician investigates the request and updates its status to **In Progress**.
-4. The technician may communicate with the requester, add comments, and attach relevant files.
-5. If additional information or an external action is required, the technician may put the ticket **On Hold**, providing a reason.
-6. Once the issue or request has been handled, the technician marks the ticket as **Resolved**.
+2. The support group leader or an authorized user assigns it to an agent.
+3. The agent investigates the request and updates its status to **In Progress**.
+4. The agent may communicate with the requester, add comments, and attach relevant files.
+5. If additional information or an external action is required, the agent may put the ticket **On Hold**, providing a reason.
+6. Once the issue or request has been handled, the agent marks the ticket as **Resolved**.
 
 ### Ticket Closure
 1. The requester is notified when the ticket is resolved.
@@ -226,12 +226,12 @@ Tickets may also be canceled when they are no longer required or were submitted 
 
 ## 4.2 Ticket Assignment and Escalation
 
-DeskFlow uses support groups to organize ticket ownership and distribute work among technicians.
+DeskFlow uses support groups to organize ticket ownership and distribute work among agents.
 
 1. When a ticket is created, it is routed to an appropriate support group based on its category or other configured assignment rules.
 2. If automatic routing cannot determine the appropriate group, an authorized user can assign it manually.
-3. The support group leader or an authorized administrator assigns the ticket to a technician within that group.
-4. A technician can handle tickets from multiple support groups if they are a member of those groups.
+3. The support group leader or an authorized administrator assigns the ticket to an agent within that group.
+4. An agent can handle tickets from multiple support groups if they are a member of those groups.
 5. If a ticket requires expertise from another team, it can be reassigned to a different support group.
 6. The system records assignment and reassignment history, including the users and groups involved.
 
@@ -333,9 +333,9 @@ Represents the membership of a user in a support group.
 Key information:
 - User
 - Support Group
-- Group Responsibility (Leader or Technician)
+- Group Responsibility (Leader or Agent)
 
-A user can belong to multiple support groups. A group leader can also perform technician responsibilities.
+A user can belong to multiple support groups. A group leader can also perform agent responsibilities.
 
 ### Ticket
 Represents an incident or service request submitted by an employee.
@@ -350,11 +350,11 @@ Key information:
 - Status
 - Requester
 - Support Group
-- Assigned Technician
+- Assigned Agent
 - Related Asset (optional)
 - Creation and Modification Dates
 
-Each ticket belongs to one requester and can be assigned to one support group and an individual technician.
+Each ticket belongs to one requester and can be assigned to one support group and an individual agent.
 
 ### TicketComment
 Stores communication and additional information associated with a ticket.
@@ -468,7 +468,7 @@ The main relationships between entities are:
 | Relationship | Cardinality |
 |---|---|
 | User → Ticket (Requester) | One-to-Many |
-| User → Ticket (Assigned Technician) | One-to-Many |
+| User → Ticket (Assigned Agent) | One-to-Many |
 | User ↔ SupportGroup | Many-to-Many |
 | SupportGroup → Ticket | One-to-Many |
 | Category → Ticket | One-to-Many |
@@ -487,8 +487,8 @@ The main relationships between entities are:
 
 - Every ticket must have one requester.
 - A ticket can belong to only one support group at a time.
-- A ticket can be assigned to one technician at a time, or remain unassigned.
-- An assigned technician must belong to the ticket's support group.
+- A ticket can be assigned to one agent at a time, or remain unassigned.
+- An assigned agent must belong to the ticket's support group.
 - A user can belong to multiple support groups.
 - A support group must have a designated leader.
 - An asset can have only one active employee assignment at a time.

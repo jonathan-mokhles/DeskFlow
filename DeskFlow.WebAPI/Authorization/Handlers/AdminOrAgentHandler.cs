@@ -10,16 +10,16 @@ using System.Text;
 
 namespace DeskFlow.Core.Authorization.Handlers
 {
-    public class AdminOrTechnicianHandler : AuthorizationHandler<AdminOrTechnicianRequirement, int>
+    public class AdminOrAgentHandler : AuthorizationHandler<AdminOrAgentRequirement, int>
     {
         private readonly ITicketRepository _ticketRepository;
 
-        public AdminOrTechnicianHandler(ITicketRepository ticketRepository)
+        public AdminOrAgentHandler(ITicketRepository ticketRepository)
         {
             _ticketRepository = ticketRepository;
         }
 
-        protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AdminOrTechnicianRequirement requirement, int resource)
+        protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AdminOrAgentRequirement requirement, int resource)
         {
             var ticket = await _ticketRepository.GetTicketAsync(resource);
             if (ticket == null)
@@ -34,7 +34,7 @@ namespace DeskFlow.Core.Authorization.Handlers
             }
 
             int departmentId = int.TryParse(context.User.FindFirstValue("DeptId"), out var value) ? value : 0;
-            if (context.User.IsInRole(nameof(RoleEnum.Technician)) && departmentId == ticket.DepartmentId)
+            if (context.User.IsInRole(nameof(RoleEnum.Agent)) && departmentId == ticket.DepartmentId)
             {
                 context.Succeed(requirement);
             }

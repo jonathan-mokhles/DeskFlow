@@ -229,7 +229,7 @@
             <summary>
             Adds a new comment to the specified ticket.
             </summary>
-            <remarks>Admins, assigned technicians, and the reported user can comment.</remarks>
+            <remarks>Admins, assigned agents, and the reported user can comment.</remarks>
             <param name="ticketId">The unique identifier of the ticket to which the comment will be added.</param>
             <param name="commentDTO">The data for the comment to add, including content and associated ticket information. Must not be null, and
             the TicketId property must match the ticketId parameter.</param>
@@ -238,7 +238,7 @@
             <summary>
             Retrive all comments related to a specific ticket by providing the ticket's unique identifier.
             </summary>
-            <remarks>Admins, assigned technicians, and the reported user can access ticket comments.</remarks>
+            <remarks>Admins, assigned agents, and the reported user can access ticket comments.</remarks>
             <param name="ticketId"></param>
             <returns></returns>
         </member>
@@ -274,20 +274,20 @@
             <summary>
             Retrive ticket by Id.
             </summary>
-            <remarks>Only the reporter, assigned technician, or admin can access the ticket details.</remarks>
+            <remarks>Only the reporter, assigned agent, or admin can access the ticket details.</remarks>
             <param name="id"></param>
             <returns></returns>
         </member>
         <member name="M:DeskFlow.WebAPI.Controllers.TicketsController.GetAllTickets(DeskFlow.Core.DTOs.TicketDTOs.TicketQueryParams)">
             <summary>
-            Retrieves tickets with pagination and optional filtering by status, impact, urgency, priority, department, category, reporter, or assigned technician.
+            Retrieves tickets with pagination and optional filtering by status, impact, urgency, priority, department, category, reporter, or assigned agent.
             </summary>
             <param name="queryParams">The query parameters for filtering and pagination.</param>
             <returns>A list of tickets matching the specified criteria.</returns>
         </member>
         <member name="M:DeskFlow.WebAPI.Controllers.TicketsController.UpdateTicket(System.Int32,DeskFlow.Core.DTOs.TicketDTOs.UpdateTicketDTO)">
             <summary>
-            Updates ticket details other than status and assigned technician. Priority is calculated from impact and urgency.
+            Updates ticket details other than status and assigned agent. Priority is calculated from impact and urgency.
             </summary>
             <remarks>Only the reporter or admin can update the ticket details.</remarks>
             <param name="id">The unique identifier of the ticket to update. Cannot be null or empty.</param>
@@ -307,11 +307,11 @@
         </member>
         <member name="M:DeskFlow.WebAPI.Controllers.TicketsController.AssignTechnician(System.Int32,System.String)">
             <summary>
-            Assigns a technician to the specified support ticket.
+            Assigns an agent to the specified support ticket.
             </summary>
-            <remarks>This action requires the caller to be an Admin or a Technician in the ticket's department.</remarks>
-            <param name="ticketId">The unique identifier of the support ticket to which the technician will be assigned.</param>
-            <param name="newTechnicianId">The unique identifier of the technician to assign to the ticket. Cannot be null or empty.</param>
+            <remarks>This action requires the caller to be an Admin or an Agent in the ticket's department.</remarks>
+            <param name="ticketId">The unique identifier of the support ticket to which the agent will be assigned.</param>
+            <param name="newTechnicianId">The unique identifier of the agent to assign to the ticket. Cannot be null or empty.</param>
             <returns>A result indicating the outcome of the operation. Returns a 204 No Content response if the assignment is
             successful.</returns>
         </member>

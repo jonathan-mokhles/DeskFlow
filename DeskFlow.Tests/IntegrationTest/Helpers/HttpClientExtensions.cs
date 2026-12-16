@@ -18,10 +18,10 @@ namespace DeskFlow.Tests.IntegrationTest.Helpers
             client.DefaultRequestHeaders.Add("X-Test-Role", "User");
         }
 
-        public static void SetTechnicianToken(this HttpClient client)
+        public static void SetAgentToken(this HttpClient client)
         {
             client.DefaultRequestHeaders.Remove("X-Test-Role");
-            client.DefaultRequestHeaders.Add("X-Test-Role", "Technician");
+            client.DefaultRequestHeaders.Add("X-Test-Role", "Agent");
         }
 
         public static void SetDepartmentIdClaim(this HttpClient client, string departmentId)

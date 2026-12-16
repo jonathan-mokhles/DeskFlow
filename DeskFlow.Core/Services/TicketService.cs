@@ -81,7 +81,7 @@ namespace DeskFlow.Core.Services
 
         public async Task<IEnumerable<TicketResponseDTO>> GetAllTicketsAsync(TicketQueryParams queryParams)
         {
-            if (_currentUser.Role == RoleEnum.Technician)
+            if (_currentUser.Role == RoleEnum.Agent)
             {
                 queryParams.DepartmentId = _currentUser.DeptId;
             }
@@ -244,26 +244,26 @@ namespace DeskFlow.Core.Services
             {
                 throw new TicketNotFoundException();
             }
-            if (_currentUser.Role == RoleEnum.Technician && newtechnicianId != _currentUser.UserId)
+            if (_currentUser.Role == RoleEnum.Agent && newtechnicianId != _currentUser.UserId)
             {
-                throw new BusinessRuleViolationException("Technician can only assign themselves to a ticket.");
+                throw new BusinessRuleViolationException("Agents can only assign themselves to a ticket.");
             }
 
             ApplicationUser? NewAssigned = await _identityService.FindByIdAsync(newtechnicianId);
             if (NewAssigned == null)
             {
-                throw new NotFoundException("Technician not found.");
+                throw new NotFoundException("Agent not found.");
             }
             if (_currentUser.Role != RoleEnum.Admin && NewAssigned.DepartmentId != _currentUser.DeptId)
             {
-                throw new BusinessRuleViolationException("Cannot assign technician from a different department.");
+                throw new BusinessRuleViolationException("Cannot assign an agent from a different department.");
             }
             
             await _unitOfWork.TicketAuditLog.CreateAsync(new TicketAuditLog
             {
                 TicketId = ticketId,
                 ChangedById = _currentUser.UserId,
-                ChangeType = "Assigned Technician",
+                ChangeType = "Assigned Agent",
                 ChangedDate = DateTime.UtcNow,
                 OldValue = ticket.AssignedToFullname != null ? ticket.AssignedToFullname : "Unassigned",
                 NewValue = NewAssigned.FullName

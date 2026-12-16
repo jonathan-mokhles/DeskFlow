@@ -24,7 +24,7 @@ namespace DeskFlow.Tests.IntegrationTest
         [Fact]
         public async Task GetAllSLA_AsNonAdmin_ReturnsForbidden()
         {
-            _client.SetTechnicianToken();
+            _client.SetAgentToken();
 
             var response = await _client.GetAsync("/api/sla");
 

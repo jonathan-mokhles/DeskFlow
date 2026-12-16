@@ -355,7 +355,7 @@ namespace DeskFlow.Tests.UnitTests
         }
 
         [Fact]
-        public async Task AssignTechnician_TechnicianAssignsOther_ThrowsBusinessRuleViolationException()
+        public async Task AssignTechnician_AgentAssignsOther_ThrowsBusinessRuleViolationException()
         {
             var ticketId = 1;
             var newTechnicianId = "tech-2";
@@ -364,7 +364,7 @@ namespace DeskFlow.Tests.UnitTests
                 .Create();
 
             _currentUserService.Setup(x => x.UserId).Returns("tech-1");
-            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Technician);
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Agent);
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
 
             var act = async () => await _ticketService.AssignTechnician(ticketId, newTechnicianId);
@@ -392,7 +392,7 @@ namespace DeskFlow.Tests.UnitTests
         }
 
         [Fact]
-        public async Task AssignTechnician_WithTechnicianFromDifferentDepartment_ThrowsBusinessRuleViolationException()
+        public async Task AssignTechnician_WithAgentFromDifferentDepartment_ThrowsBusinessRuleViolationException()
         {
             var ticketId = 1;
             var newTechnicianId = "tech-1";
@@ -404,7 +404,7 @@ namespace DeskFlow.Tests.UnitTests
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
             _identityService.Setup(x => x.FindByIdAsync(newTechnicianId)).ReturnsAsync(technician);
             _currentUserService.Setup(x => x.UserId).Returns("tech-1");
-            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Technician);
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Agent);
             _currentUserService.Setup(x => x.DeptId).Returns(1);    
 
             var act = async () => await _ticketService.AssignTechnician(ticketId, newTechnicianId);
@@ -449,7 +449,7 @@ namespace DeskFlow.Tests.UnitTests
             var technician = new ApplicationUser { DepartmentId = 1, FullName = "Tech User" };
 
             _currentUserService.Setup(x => x.UserId).Returns("tech-1");
-            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Technician);
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Agent);
             _currentUserService.Setup(x => x.DeptId).Returns(1);
 
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
@@ -524,15 +524,15 @@ namespace DeskFlow.Tests.UnitTests
         #region GetAllTickets
 
         [Fact]
-        public async Task GetAllTicketsAsync_TechnicianRole_FiltersByDepartment()
+        public async Task GetAllTicketsAsync_AgentRole_FiltersByDepartment()
         {
             var queryParams = new TicketQueryParams();
             TicketQueryParams? captured = null;
             var expected = new List<TicketResponseDTO>();
 
-            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Technician);
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Agent);
             _currentUserService.Setup(x => x.DeptId).Returns(3);
-            _currentUserService.Setup(x => x.UserId).Returns("technician");
+            _currentUserService.Setup(x => x.UserId).Returns("agent");
 
             _unitOfWork.Setup(x => x.Ticket.GetAllAsync(It.IsAny<TicketQueryParams>()))
                 .Callback<TicketQueryParams>(p => captured = p)

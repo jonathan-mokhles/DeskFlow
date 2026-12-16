@@ -2,7 +2,7 @@
 
 namespace DeskFlow.Core.Authorization.Requirements
 {
-    public class AdminOrTechnicianRequirement : IAuthorizationRequirement
+    public class AdminOrAgentRequirement : IAuthorizationRequirement
     {
     }
 }

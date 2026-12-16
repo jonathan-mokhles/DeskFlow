@@ -365,3 +365,6 @@ FodyWeavers.xsd
 .github/agents
 DeskFlow.WebAPI/wwwroot/Attachments/
 DeskFlow.Infrastructure/Migrations
+!DeskFlow.Infrastructure/Migrations/
+DeskFlow.Infrastructure/Migrations/*
+

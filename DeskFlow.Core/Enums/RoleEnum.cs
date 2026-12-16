@@ -7,7 +7,7 @@ namespace DeskFlow.Core.Enums
     public enum RoleEnum
     {
         Admin = 1,
-        Technician = 3,
+        Agent = 3,
         User = 4
     }
 }

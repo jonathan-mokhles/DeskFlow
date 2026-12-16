@@ -562,17 +562,10 @@ namespace DeskFlow.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = "2",
-                            ConcurrencyStamp = "b2c3d4e5-f6a7-8901-bcde-2345678901bc",
-                            Name = "Manager",
-                            NormalizedName = "MANAGER"
-                        },
-                        new
-                        {
                             Id = "3",
                             ConcurrencyStamp = "c3d4e5f6-a7b8-9012-cdef-3456789012cd",
-                            Name = "Technician",
-                            NormalizedName = "TECHNICIAN"
+                            Name = "Agent",
+                            NormalizedName = "AGENT"
                         },
                         new
                         {

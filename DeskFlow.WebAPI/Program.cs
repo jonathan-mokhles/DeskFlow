@@ -67,8 +67,8 @@ builder.Services.AddAuthorization( options =>
              policy.Requirements.Add(new TicketParticipantRequirement()));
          options.AddPolicy("ReporterOnly", policy =>
              policy.Requirements.Add(new AdminOrReporterOnlyRequirement()));
-         options.AddPolicy("AdminOrTechnician", policy =>
-             policy.Requirements.Add(new AdminOrTechnicianRequirement()));
+         options.AddPolicy("AdminOrAgent", policy =>
+             policy.Requirements.Add(new AdminOrAgentRequirement()));
          options.AddPolicy("AdminOrSelf", policy =>
              policy.Requirements.Add(new AdminOrSelfRequirement()));
      });
@@ -76,7 +76,7 @@ builder.Services.AddAuthorization( options =>
 builder.Services.AddScoped<IAuthorizationHandler, TicketParticipantHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, AdminOrReporterOnlyHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, AdminOrSelfHandler>();
-builder.Services.AddScoped<IAuthorizationHandler, AdminOrTechnicianHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, AdminOrAgentHandler>();
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("Mail"));

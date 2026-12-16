@@ -6,10 +6,10 @@ namespace DeskFlow.Core.Domain.Rules
     {
         private static readonly IReadOnlyList<TransitionRule> IncidentRules = new[]
         {
-            new TransitionRule { From = TicketStatus.Open, To = TicketStatus.InProgress, Role = RoleEnum.Technician },
-            new TransitionRule { From = TicketStatus.InProgress, To = TicketStatus.Resolved, Role = RoleEnum.Technician },
-            new TransitionRule { From = TicketStatus.InProgress, To = TicketStatus.OnHold, Role = RoleEnum.Technician },
-            new TransitionRule { From = TicketStatus.OnHold, To = TicketStatus.InProgress, Role = RoleEnum.Technician },
+            new TransitionRule { From = TicketStatus.Open, To = TicketStatus.InProgress, Role = RoleEnum.Agent },
+            new TransitionRule { From = TicketStatus.InProgress, To = TicketStatus.Resolved, Role = RoleEnum.Agent },
+            new TransitionRule { From = TicketStatus.InProgress, To = TicketStatus.OnHold, Role = RoleEnum.Agent },
+            new TransitionRule { From = TicketStatus.OnHold, To = TicketStatus.InProgress, Role = RoleEnum.Agent },
             new TransitionRule { From = TicketStatus.Resolved, To = TicketStatus.Closed, Role = RoleEnum.User }
         };
 
@@ -17,10 +17,10 @@ namespace DeskFlow.Core.Domain.Rules
         {
             new TransitionRule { From = TicketStatus.Approval, To = TicketStatus.Open, Role = RoleEnum.Admin },
             new TransitionRule { From = TicketStatus.Approval, To = TicketStatus.Canceled, Role = RoleEnum.Admin },
-            new TransitionRule { From = TicketStatus.Open, To = TicketStatus.InProgress, Role = RoleEnum.Technician },
-            new TransitionRule { From = TicketStatus.InProgress, To = TicketStatus.Resolved, Role = RoleEnum.Technician },
-            new TransitionRule { From = TicketStatus.InProgress, To = TicketStatus.OnHold, Role = RoleEnum.Technician },
-            new TransitionRule { From = TicketStatus.OnHold, To = TicketStatus.InProgress, Role = RoleEnum.Technician },
+            new TransitionRule { From = TicketStatus.Open, To = TicketStatus.InProgress, Role = RoleEnum.Agent },
+            new TransitionRule { From = TicketStatus.InProgress, To = TicketStatus.Resolved, Role = RoleEnum.Agent },
+            new TransitionRule { From = TicketStatus.InProgress, To = TicketStatus.OnHold, Role = RoleEnum.Agent },
+            new TransitionRule { From = TicketStatus.OnHold, To = TicketStatus.InProgress, Role = RoleEnum.Agent },
             new TransitionRule { From = TicketStatus.Resolved, To = TicketStatus.Closed, Role = RoleEnum.User }
         };
 
