@@ -58,7 +58,13 @@ namespace DeskFlow.Infrastructure.Repositories
             }
             if (queryParams.DepartmentId is not null)
             {
-                query = query.Where(t => t.Category.DepartmentId == queryParams.DepartmentId);
+                query = query.Where(t => t.ReportedBy.DepartmentId == queryParams.DepartmentId);
+            }
+            if (queryParams.AgentUserId is not null)
+            {
+                query = query.Where(t =>
+                    t.SupportGroupId.HasValue &&
+                    queryParams.AgentSupportGroupIds.Contains(t.SupportGroupId.Value));
             }
             if (queryParams.categoryId is not null)
             {
@@ -82,7 +88,9 @@ namespace DeskFlow.Infrastructure.Repositories
                 SLAResponseBreached = t.SLAResponseBreached,
                 SLAResolutionBreached = t.SLAResolutionBreached,
                 CategoryName = t.Category != null ? t.Category.Name : null,
-                DepartmentName = t.Category != null && t.Category.Department != null ? t.Category.Department.Name! : null
+                DepartmentName = t.ReportedBy.Department != null ? t.ReportedBy.Department.Name : null,
+                SupportGroupId = t.SupportGroupId,
+                SupportGroupName = t.SupportGroup != null ? t.SupportGroup.Name : null
             }).Skip(skip).Take(queryParams.PageSize).ToListAsync();
         }
 
@@ -95,6 +103,7 @@ namespace DeskFlow.Infrastructure.Repositories
                 .SetProperty(t => t.Urgency, ticket.Urgency)
                 .SetProperty(t => t.Priority, ticket.Priority)
                 .SetProperty(t => t.CategoryId, ticket.CategoryId)
+                .SetProperty(t => t.SupportGroupId, ticket.SupportGroupId)
                 .SetProperty(t => t.SLAResponseDeadline, ticket.SLAResponseDeadline)
                 .SetProperty(t => t.SLAResponseBreached, ticket.SLAResponseBreached)
                 .SetProperty(t => t.SLAResolutionDeadline, ticket.SLAResolutionDeadline)
@@ -133,7 +142,9 @@ namespace DeskFlow.Infrastructure.Repositories
                 SLAResolutionBreached = t.SLAResolutionBreached,
                 LastModifiedById = t.LastModifiedById,
                 CategoryName = t.Category.Name,
-                DepartmentName = t.Category.Department.Name!,
+                DepartmentName = t.ReportedBy.Department != null ? t.ReportedBy.Department.Name : string.Empty,
+                SupportGroupId = t.SupportGroupId,
+                SupportGroupName = t.SupportGroup != null ? t.SupportGroup.Name : string.Empty,
                 ReportedByName = t.ReportedBy.FullName,
                 AssignedToName = t.AssignedTo != null ? t.AssignedTo.FullName : null,
                 LastModifiedByName = t.LastModifiedBy.FullName
@@ -172,7 +183,8 @@ namespace DeskFlow.Infrastructure.Repositories
                 .Select(t => new TicketDTO
                 {
                     Id = t.Id,
-                    DepartmentId = t.Category.DepartmentId,
+                    CategoryId = t.CategoryId,
+                    SupportGroupId = t.SupportGroupId,
                     priority = t.Priority,
                     Impact = t.Impact,
                     Urgency = t.Urgency,
@@ -207,15 +219,37 @@ namespace DeskFlow.Infrastructure.Repositories
 
         public async Task<TicketUsersEmails> GetTicketUsersEmailsAsync(int ticketId)
         {
-            return await _db.Tickets
-                .Where(t => t.Id == ticketId)
-                .Select(t => new TicketUsersEmails
+            var ticketEmails = await _db.Tickets
+                .Where(ticket => ticket.Id == ticketId)
+                .Select(ticket => new
                 {
-                    ReporterEmail = t.ReportedBy.Email ?? string.Empty,
-                    TechnicianEmail = t.AssignedTo != null? t.AssignedTo.Email ?? string.Empty: string.Empty,
-                    ManagerEmail = t.Category.Department.Manager != null ? t.Category.Department.Manager.Email ?? string.Empty : string.Empty
+                    ReporterEmail = ticket.ReportedBy.Email ?? string.Empty,
+                    TechnicianEmail = ticket.AssignedTo != null ? ticket.AssignedTo.Email ?? string.Empty : string.Empty,
+                    ticket.SupportGroupId
                 })
-                .FirstOrDefaultAsync() ?? new TicketUsersEmails();
+                .FirstOrDefaultAsync();
+
+            if (ticketEmails == null)
+            {
+                return new TicketUsersEmails();
+            }
+
+            var leaderEmails = ticketEmails.SupportGroupId.HasValue
+                ? await _db.SupportGroupMembers
+                    .Where(member => member.SupportGroupId == ticketEmails.SupportGroupId.Value &&
+                                     member.Responsibility == SupportGroupResponsibility.Leader &&
+                                     member.SupportGroup.IsActive &&
+                                     member.User.Email != null)
+                    .Select(member => member.User.Email!)
+                    .ToListAsync()
+                : new List<string>();
+
+            return new TicketUsersEmails
+            {
+                ReporterEmail = ticketEmails.ReporterEmail,
+                TechnicianEmail = ticketEmails.TechnicianEmail,
+                SupportGroupLeaderEmails = leaderEmails
+            };
         }
 
 

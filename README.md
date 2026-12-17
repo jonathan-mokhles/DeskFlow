@@ -10,7 +10,7 @@ A production-ready RESTful API for managing IT support tickets, built with **ASP
 
 ## Overview
 
-DeskFlow is a full-featured help desk system that enables organizations to track, assign, and resolve support tickets across departments. It supports role-based access control, SLA monitoring, email notifications, and a complete audit trail for every ticket action.
+DeskFlow is a full-featured IT service desk system that routes tickets to operational support groups. It supports role-based access control, SLA monitoring, email notifications, and a complete audit trail for every ticket action. Departments remain organizational context; support groups own operational ticket queues.
 
 ---
 
@@ -18,6 +18,7 @@ DeskFlow is a full-featured help desk system that enables organizations to track
 
 - **JWT Authentication** with refresh token rotation
 - **Role-Based Access Control** — Admin, Agent, User
+- **Support-Group Routing** — categories define a default group; membership records distinguish Leaders from Technicians
 - **Ticket Lifecycle Management** — status transitions enforced by business rules per role
 - **SLA Tracking** — automatic breach detection with hourly background jobs
 - **Audit History** — every ticket change is logged with who made it and why
@@ -74,13 +75,17 @@ DeskFlow.Tests          → Unit tests (services) + Integration tests (controlle
 | Create/Delete/Edit Users | ✅ | ❌ | ❌ |
 | Create Ticket | ✅ | ✅ | ✅ |
 | Delete Ticket | ✅ | ❌ | ❌ |
-| View Ticket | All | Department-filtered list; assigned tickets | Own tickets |
+| View Ticket | All | Tickets in the Agent's support groups | Own tickets |
 | Update Status | ✅ | ✅ | ❌ |
 | Update Impact/Urgency | ✅ | ✅ | ❌ |
-| Assign Agent | ✅ | Self only | ❌ |
-| Manage Departments/SLA | ✅ | ❌ | ❌ |
+| Assign Agent | Any group member | Leaders: group members; Technicians: self only | ❌ |
+| Manage Departments, Support Groups, SLA | ✅ | ❌ | ❌ |
 
 ---
+
+## Support-Group Routing
+
+New tickets inherit `SupportGroupId` from the category's required `DefaultSupportGroupId`. Existing tickets are assigned to a group during the database migration. An Agent can belong to multiple groups, with a unique membership per user/group pair and a responsibility of `Leader` or `Technician`. Agents can access their group queues; Technicians can assign themselves, while Leaders can assign other Agents in the same group. Admins manage group memberships through the support-group endpoints.
 
 ## API Highlights
 
@@ -88,7 +93,11 @@ DeskFlow.Tests          → Unit tests (services) + Integration tests (controlle
 |---|---|---|
 | `POST` | `/api/auth/login` | Login and receive JWT + refresh token |
 | `POST` | `/api/auth/refresh-token` | Rotate tokens |
-| `POST` | `/api/tickets` | Open a new ticket |
+| `POST` | `/api/tickets` | Open a new ticket and route it to the category's default group |
+| `GET` | `/api/SupportGroup` | List support groups |
+| `GET` | `/api/SupportGroup/{supportGroupId}/members` | List group members |
+| `PUT` | `/api/SupportGroup/{supportGroupId}/members/{userId}` | Add an Agent or change their responsibility |
+| `DELETE` | `/api/SupportGroup/{supportGroupId}/members/{userId}` | Remove a group member |
 | `GET` | `/api/tickets/{id}` | Get ticket details |
 | `PATCH` | `/api/tickets/{id}/status` | Update ticket status |
 | `PATCH` | `/api/tickets/{id}/assign` | Assign agent |

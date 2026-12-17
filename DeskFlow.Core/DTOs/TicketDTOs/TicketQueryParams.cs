@@ -1,5 +1,7 @@
 ﻿using DeskFlow.Core.DTOs.shared;
 using DeskFlow.Core.Enums;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -17,7 +19,15 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
         public string? ReporterId { get; set; }
         public string? AssignedToId { get; set; }
 
-        //public string? SortBy { get; set; }
+        [JsonIgnore]
+        [BindNever]
+        public string? AgentUserId { get; set; }
+
+        [JsonIgnore]
+        [BindNever]
+        public IReadOnlyCollection<int> AgentSupportGroupIds { get; set; } = Array.Empty<int>();
+
+        //public string? SortBy
         //public bool IsDecs { get; set; }
     }
 }

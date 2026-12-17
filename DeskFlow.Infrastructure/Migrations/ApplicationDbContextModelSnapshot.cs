@@ -30,7 +30,7 @@ namespace DeskFlow.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("DepartmentId")
+                    b.Property<int>("DefaultSupportGroupId")
                         .HasColumnType("int");
 
                     b.Property<string>("Description")
@@ -44,7 +44,7 @@ namespace DeskFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DepartmentId");
+                    b.HasIndex("DefaultSupportGroupId");
 
                     b.ToTable("Categories");
 
@@ -52,77 +52,77 @@ namespace DeskFlow.Infrastructure.Migrations
                         new
                         {
                             Id = 1,
-                            DepartmentId = 1,
+                            DefaultSupportGroupId = 1,
                             Description = "Computer, laptop, printer, and other hardware issues",
                             Name = "Hardware"
                         },
                         new
                         {
                             Id = 2,
-                            DepartmentId = 1,
+                            DefaultSupportGroupId = 3,
                             Description = "Application installation, licensing, and software issues",
                             Name = "Software"
                         },
                         new
                         {
                             Id = 3,
-                            DepartmentId = 1,
+                            DefaultSupportGroupId = 2,
                             Description = "Internet connectivity, VPN, and network access issues",
                             Name = "Network"
                         },
                         new
                         {
                             Id = 4,
-                            DepartmentId = 1,
+                            DefaultSupportGroupId = 3,
                             Description = "Email, Teams, Slack, and communication tool issues",
                             Name = "Email & Communication"
                         },
                         new
                         {
                             Id = 5,
-                            DepartmentId = 1,
+                            DefaultSupportGroupId = 1,
                             Description = "Password resets, account creation, and permission requests",
                             Name = "Account & Access"
                         },
                         new
                         {
                             Id = 6,
-                            DepartmentId = 2,
+                            DefaultSupportGroupId = 3,
                             Description = "Salary, benefits, and payroll related issues",
                             Name = "Payroll"
                         },
                         new
                         {
                             Id = 7,
-                            DepartmentId = 2,
+                            DefaultSupportGroupId = 3,
                             Description = "Leave requests, attendance tracking, and time-off issues",
                             Name = "Leave & Attendance"
                         },
                         new
                         {
                             Id = 10,
-                            DepartmentId = 3,
+                            DefaultSupportGroupId = 3,
                             Description = "Incidents related to failed, delayed, or incorrect financial transactions.",
                             Name = "Payment Processing"
                         },
                         new
                         {
                             Id = 11,
-                            DepartmentId = 3,
+                            DefaultSupportGroupId = 3,
                             Description = "Problems generating, viewing, or processing invoices and billing records.",
                             Name = "Invoice & Billing"
                         },
                         new
                         {
                             Id = 13,
-                            DepartmentId = 4,
+                            DefaultSupportGroupId = 4,
                             Description = "Building maintenance, repairs, and cleaning",
                             Name = "Office Maintenance"
                         },
                         new
                         {
                             Id = 15,
-                            DepartmentId = 4,
+                            DefaultSupportGroupId = 4,
                             Description = "Building access, key cards, and security issues",
                             Name = "Security & Access"
                         });
@@ -230,6 +230,79 @@ namespace DeskFlow.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DeskFlow.Core.Domain.Entity.SupportGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SupportGroups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "First-line support and general IT requests",
+                            IsActive = true,
+                            Name = "Service Desk"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Network, connectivity, and VPN support",
+                            IsActive = true,
+                            Name = "Network"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Business application, software, and account support",
+                            IsActive = true,
+                            Name = "Application Support"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Office maintenance and physical access support",
+                            IsActive = true,
+                            Name = "Facilities Support"
+                        });
+                });
+
+            modelBuilder.Entity("DeskFlow.Core.Domain.Entity.SupportGroupMember", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("SupportGroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Responsibility")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "SupportGroupId");
+
+                    b.HasIndex("SupportGroupId");
+
+                    b.ToTable("SupportGroupMembers");
+                });
+
             modelBuilder.Entity("DeskFlow.Core.Domain.Entity.Ticket", b =>
                 {
                     b.Property<int>("Id")
@@ -292,6 +365,9 @@ namespace DeskFlow.Infrastructure.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SupportGroupId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -312,6 +388,8 @@ namespace DeskFlow.Infrastructure.Migrations
                     b.HasIndex("LastModifiedById");
 
                     b.HasIndex("ReportedById");
+
+                    b.HasIndex("SupportGroupId");
 
                     b.ToTable("Tickets");
                 });
@@ -684,13 +762,13 @@ namespace DeskFlow.Infrastructure.Migrations
 
             modelBuilder.Entity("DeskFlow.Core.Domain.Entity.Category", b =>
                 {
-                    b.HasOne("DeskFlow.Core.Domain.Entity.Department", "Department")
-                        .WithMany()
-                        .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.HasOne("DeskFlow.Core.Domain.Entity.SupportGroup", "DefaultSupportGroup")
+                        .WithMany("Categories")
+                        .HasForeignKey("DefaultSupportGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Department");
+                    b.Navigation("DefaultSupportGroup");
                 });
 
             modelBuilder.Entity("DeskFlow.Core.Domain.Entity.Department", b =>
@@ -708,6 +786,25 @@ namespace DeskFlow.Infrastructure.Migrations
                     b.HasOne("DeskFlow.Core.Domain.Entity.Category", null)
                         .WithMany("SLASettings")
                         .HasForeignKey("CategoryId");
+                });
+
+            modelBuilder.Entity("DeskFlow.Core.Domain.Entity.SupportGroupMember", b =>
+                {
+                    b.HasOne("DeskFlow.Core.Domain.Entity.SupportGroup", "SupportGroup")
+                        .WithMany("Members")
+                        .HasForeignKey("SupportGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DeskFlow.Core.Domain.IdentityEntity.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SupportGroup");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("DeskFlow.Core.Domain.Entity.Ticket", b =>
@@ -735,6 +832,11 @@ namespace DeskFlow.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("DeskFlow.Core.Domain.Entity.SupportGroup", "SupportGroup")
+                        .WithMany("Tickets")
+                        .HasForeignKey("SupportGroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("AssignedTo");
 
                     b.Navigation("Category");
@@ -742,6 +844,8 @@ namespace DeskFlow.Infrastructure.Migrations
                     b.Navigation("LastModifiedBy");
 
                     b.Navigation("ReportedBy");
+
+                    b.Navigation("SupportGroup");
                 });
 
             modelBuilder.Entity("DeskFlow.Core.Domain.Entity.TicketAttachment", b =>
@@ -866,6 +970,15 @@ namespace DeskFlow.Infrastructure.Migrations
             modelBuilder.Entity("DeskFlow.Core.Domain.Entity.Category", b =>
                 {
                     b.Navigation("SLASettings");
+
+                    b.Navigation("Tickets");
+                });
+
+            modelBuilder.Entity("DeskFlow.Core.Domain.Entity.SupportGroup", b =>
+                {
+                    b.Navigation("Categories");
+
+                    b.Navigation("Members");
 
                     b.Navigation("Tickets");
                 });

@@ -11,7 +11,7 @@ namespace DeskFlow.Core.DTOs.CategoryDTOs
         public string Name { get; set; } = string.Empty;
         public string? Description { get; set; }
 
-        public int DepartmentId { get; set; }
-        public string DepartmentName { get; set; } = string.Empty;
+        public int DefaultSupportGroupId { get; set; }
+        public string DefaultSupportGroupName { get; set; } = string.Empty;
     }
 }

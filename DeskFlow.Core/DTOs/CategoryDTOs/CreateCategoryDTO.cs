@@ -15,6 +15,6 @@ namespace DeskFlow.Core.DTOs.CategoryDTOs
         public string? Description { get; set; }
 
         [Required]
-        public int DepartmentId { get; set; }
+        public int DefaultSupportGroupId { get; set; }
     }
 }

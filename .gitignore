@@ -362,9 +362,12 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
-.github/agents
+.github/agents/
 DeskFlow.WebAPI/wwwroot/Attachments/
 DeskFlow.Infrastructure/Migrations
+
 !DeskFlow.Infrastructure/Migrations/
 DeskFlow.Infrastructure/Migrations/*
+!DeskFlow.Infrastructure/Migrations/20261217115420_AddSupportGroups.cs
+!DeskFlow.Infrastructure/Migrations/20261217115420_AddSupportGroups.Designer.cs
 
