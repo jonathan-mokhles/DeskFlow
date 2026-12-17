@@ -33,6 +33,7 @@ namespace DeskFlow.Core.Domain.Entity
         // References
         [Required]
         public int CategoryId { get; set; }
+        public int? SupportGroupId { get; set; }
         [Required]
         public string ReportedById { get; set; } = string.Empty;
         public string? AssignedToId { get; set; }
@@ -66,6 +67,9 @@ namespace DeskFlow.Core.Domain.Entity
         // Navigation Properties
         [ForeignKey(nameof(CategoryId))]
         public Category Category { get; set; } = null!;
+
+        [ForeignKey(nameof(SupportGroupId))]
+        public SupportGroup? SupportGroup { get; set; }
 
         [ForeignKey(nameof(ReportedById))]
         public ApplicationUser ReportedBy { get; set; } = null!;

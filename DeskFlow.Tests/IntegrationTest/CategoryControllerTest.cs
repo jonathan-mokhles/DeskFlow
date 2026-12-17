@@ -31,7 +31,7 @@ namespace DeskFlow.Tests.IntegrationTest
             var payload = new CreateCategoryDTO
             {
                 Name = "Hardware",
-                DepartmentId = 1,
+                DefaultSupportGroupId = 1,
                 Description = "Hardware related requests"
             };
 

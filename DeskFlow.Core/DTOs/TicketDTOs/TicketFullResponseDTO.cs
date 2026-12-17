@@ -39,9 +39,11 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
 
         public string CategoryName { get; set; } = string.Empty;
         public string DepartmentName { get; set; } = string.Empty;
+        public int? SupportGroupId { get; set; }
+        public string SupportGroupName { get; set; } = string.Empty;
 
         public string ReportedByName { get; set; } = string.Empty;
-        public string? AssignedToName { get; set; } = string.Empty;
+        public string? AssignedToName { get; set; }
         public string LastModifiedByName { get; set; } = string.Empty;
     }
 }

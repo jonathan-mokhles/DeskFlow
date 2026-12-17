@@ -11,7 +11,7 @@ namespace DeskFlow.Core.Mappings
             {
                 Name = dto.Name,
                 Description = dto.Description,
-                DepartmentId = dto.DepartmentId
+                DefaultSupportGroupId = dto.DefaultSupportGroupId
             };
         }
 
@@ -22,7 +22,7 @@ namespace DeskFlow.Core.Mappings
                 Id = dto.Id,
                 Name = dto.Name,
                 Description = dto.Description,
-                DepartmentId = dto.DepartmentId
+                DefaultSupportGroupId = dto.DefaultSupportGroupId
             };
         }
 
@@ -33,8 +33,8 @@ namespace DeskFlow.Core.Mappings
                 Id = category.Id,
                 Name = category.Name,
                 Description = category.Description,
-                DepartmentId = category.DepartmentId,
-                DepartmentName = category.Department?.Name ?? string.Empty
+                DefaultSupportGroupId = category.DefaultSupportGroupId,
+                DefaultSupportGroupName = category.DefaultSupportGroup?.Name ?? string.Empty
             };
         }
     }

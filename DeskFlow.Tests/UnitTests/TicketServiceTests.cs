@@ -19,6 +19,7 @@ namespace DeskFlow.Tests.UnitTests
     public class TicketServiceTests
     {
         Mock<IUnitOfWork> _unitOfWork;
+        Mock<ISupportGroupRepository> _supportGroup;
         Mock<IIdentityService> _identityService;
         Mock<IBackgroundJobService> _backgroundJob;
         Mock<ICurrentUserService> _currentUserService;
@@ -29,6 +30,8 @@ namespace DeskFlow.Tests.UnitTests
         public TicketServiceTests()
         {
             _unitOfWork = new Mock<IUnitOfWork>();
+            _supportGroup = new Mock<ISupportGroupRepository>();
+            _unitOfWork.SetupGet(x => x.SupportGroup).Returns(_supportGroup.Object);
             _identityService = new Mock<IIdentityService>();
             _backgroundJob = new Mock<IBackgroundJobService>();
             _currentUserService = new Mock<ICurrentUserService>();
@@ -79,10 +82,9 @@ namespace DeskFlow.Tests.UnitTests
             };
             TicketUsersEmails ticketUsersEmails = new TicketUsersEmails
             {
-                ManagerEmail = "manager@example.com",
+                SupportGroupLeaderEmails = new[] { "leader@example.com" },
                 TechnicianEmail = "tech@example.com",
                 ReporterEmail = "reporter",
-
             };
             Ticket ticket = new Ticket
             {
@@ -116,8 +118,10 @@ namespace DeskFlow.Tests.UnitTests
             _unitOfWork.Setup(x => x.Ticket.CreateAsync(It.IsAny<Ticket>())).ReturnsAsync(ticket);
             _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(audit);
             _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
-            _unitOfWork.Setup(x => x.Ticket.GetTicketUsersEmailsAsync(It.IsAny<int>())).ReturnsAsync(ticketUsersEmails);
-            _unitOfWork.Setup(x => x.User.GetManagerDepartmentEmailByCategoryIdAsync(It.IsAny<int>())).ReturnsAsync(ticketUsersEmails.ManagerEmail);
+            _unitOfWork.Setup(x => x.Category.GetByIdAsync(ticketDTO.CategoryId))
+                .ReturnsAsync(new Category { Id = ticketDTO.CategoryId, DefaultSupportGroupId = 1, DefaultSupportGroup = new SupportGroup { Id = 1, IsActive = true } });
+            _supportGroup.Setup(x => x.GetLeaderEmailsAsync(1))
+                .ReturnsAsync(ticketUsersEmails.SupportGroupLeaderEmails);
             _backgroundJob.Setup(x => x.EnqueueEmail(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()));
 
 
@@ -125,6 +129,7 @@ namespace DeskFlow.Tests.UnitTests
             createdTicket.Impact.Should().Be(TicketImpact.High);
             createdTicket.Urgency.Should().Be(TicketUrgency.High);
             createdTicket.Priority.Should().Be(TicketPriority.Critical);
+            createdTicket.SupportGroupId.Should().Be(1);
             _unitOfWork.Verify(x => x.Ticket.CreateAsync(It.IsAny<Ticket>()),Times.Once);
             _unitOfWork.Verify(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()),Times.Once);
             _unitOfWork.Verify(x => x.CommitAsync(),Times.Once);
@@ -154,13 +159,16 @@ namespace DeskFlow.Tests.UnitTests
                 .Callback<Ticket>(ticket => createdTicket = ticket)
                 .ReturnsAsync((Ticket ticket) => ticket);
             _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
-            _unitOfWork.Setup(x => x.User.GetManagerDepartmentEmailByCategoryIdAsync(request.CategoryId)).ReturnsAsync(string.Empty);
+            _unitOfWork.Setup(x => x.Category.GetByIdAsync(request.CategoryId))
+                .ReturnsAsync(new Category { Id = request.CategoryId, DefaultSupportGroupId = 1, DefaultSupportGroup = new SupportGroup { Id = 1, IsActive = true } });
+            _supportGroup.Setup(x => x.GetLeaderEmailsAsync(1)).ReturnsAsync(Array.Empty<string>());
             _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
 
             await _ticketService.CreateTicketAsync(request);
 
             createdTicket.Should().NotBeNull();
             createdTicket!.Type.Should().Be(TicketTypeEnum.ServiceRequest);
+            createdTicket.SupportGroupId.Should().Be(1);
             createdTicket.Status.Should().Be(TicketStatus.Approval);
         }
 
@@ -185,10 +193,13 @@ namespace DeskFlow.Tests.UnitTests
         public async Task UpdateTicket_ValidData_UpdateTicket()
         {
             Ticket UpdateDTO = _fixture.Build<Ticket>()
+                .With(t => t.CategoryId, 1)
                 .With(t => t.Impact, TicketImpact.High)
                 .With(t => t.Urgency, TicketUrgency.High)
                 .Create();
             TicketDTO ticketDTO = _fixture.Build<TicketDTO>()
+                .With(t => t.CategoryId, 1)
+                .With(t => t.SupportGroupId, 2)
                 .With(t => t.priority, TicketPriority.Low)
                 .With(t => t.Impact, TicketImpact.Low)
                 .With(t => t.Urgency, TicketUrgency.Low)
@@ -215,17 +226,81 @@ namespace DeskFlow.Tests.UnitTests
 
             persistedTicket.Should().NotBeNull();
             persistedTicket!.Priority.Should().Be(TicketPriority.Critical);
+            persistedTicket.SupportGroupId.Should().Be(2);
             persistedTicket.SLAResponseBreached.Should().BeFalse();
             persistedTicket.SLAResolutionBreached.Should().BeFalse();
             persistedTicket.LastModifiedById.Should().Be("userId");
             _unitOfWork.Verify(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()), Times.Once);
             _unitOfWork.Verify(x => x.Ticket.UpdateAsync(It.IsAny<Ticket>()), Times.Once);
             _unitOfWork.Verify(x => x.CommitAsync(), Times.Once);
-
-
         }
 
+        [Fact]
+        public async Task UpdateTicketAsync_TransferToCategoryDefaultGroup_AppendsAuditAndPreservesExistingHistory()
+        {
+            const int ticketId = 25;
+            const string userId = "admin-1";
+            var existingTicket = new TicketDTO
+            {
+                Id = ticketId,
+                CategoryId = 1,
+                SupportGroupId = 1,
+                priority = TicketPriority.Critical,
+                Impact = TicketImpact.High,
+                Urgency = TicketUrgency.High,
+                SLAResponseDeadline = DateTime.UtcNow.AddMinutes(30),
+                SLAResolutionDeadline = DateTime.UtcNow.AddHours(4)
+            };
+            var transferRequest = new Ticket
+            {
+                Id = ticketId,
+                CategoryId = 3,
+                Impact = TicketImpact.High,
+                Urgency = TicketUrgency.High
+            };
+            var previousAuditEntry = new TicketAuditLog
+            {
+                Id = 101,
+                TicketId = ticketId,
+                ChangeType = "Created",
+                ChangedById = "reporter-1",
+                ChangedDate = DateTime.UtcNow.AddDays(-1),
+                NewValue = "Original ticket"
+            };
+            var auditHistory = new List<TicketAuditLog> { previousAuditEntry };
+            TicketAuditLog? transferAuditEntry = null;
 
+            _currentUserService.Setup(service => service.UserId).Returns(userId);
+            _unitOfWork.Setup(unitOfWork => unitOfWork.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(existingTicket);
+            _unitOfWork.Setup(unitOfWork => unitOfWork.Category.GetByIdAsync(3))
+                .ReturnsAsync(new Category
+                {
+                    Id = 3,
+                    DefaultSupportGroupId = 2,
+                    DefaultSupportGroup = new SupportGroup { Id = 2, IsActive = true }
+                });
+            _unitOfWork.Setup(unitOfWork => unitOfWork.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()))
+                .Callback<TicketAuditLog>(entry =>
+                {
+                    transferAuditEntry = entry;
+                    auditHistory.Add(entry);
+                })
+                .ReturnsAsync((TicketAuditLog entry) => entry);
+            _unitOfWork.Setup(unitOfWork => unitOfWork.Ticket.UpdateAsync(It.IsAny<Ticket>())).Returns(Task.CompletedTask);
+            _unitOfWork.Setup(unitOfWork => unitOfWork.CommitAsync()).ReturnsAsync(1);
+
+            await _ticketService.UpdateTicketAsync(transferRequest);
+
+            transferRequest.SupportGroupId.Should().Be(2);
+            auditHistory.Should().HaveCount(2);
+            auditHistory[0].Should().BeSameAs(previousAuditEntry);
+            transferAuditEntry.Should().NotBeNull();
+            transferAuditEntry!.ChangeType.Should().Be("Updated Ticket");
+            transferAuditEntry.OldValue.Should().Contain("SupportGroupId: 1");
+            transferAuditEntry.NewValue.Should().Contain("SupportGroupId: 2");
+            _unitOfWork.Verify(unitOfWork => unitOfWork.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()), Times.Once);
+            _unitOfWork.Verify(unitOfWork => unitOfWork.Ticket.UpdateAsync(transferRequest), Times.Once);
+        }
 
         #endregion
 
@@ -355,16 +430,17 @@ namespace DeskFlow.Tests.UnitTests
         }
 
         [Fact]
-        public async Task AssignTechnician_AgentAssignsOther_ThrowsBusinessRuleViolationException()
+        public async Task AssignTechnician_TechnicianAssignsOther_ThrowsBusinessRuleViolationException()
         {
             var ticketId = 1;
             var newTechnicianId = "tech-2";
             var ticket = _fixture.Build<TicketDTO>()
-                .With(t => t.DepartmentId, 1)
+                .With(t => t.SupportGroupId, 1)
                 .Create();
 
             _currentUserService.Setup(x => x.UserId).Returns("tech-1");
             _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Agent);
+            _supportGroup.Setup(x => x.GetResponsibilityAsync("tech-1", 1)).ReturnsAsync(SupportGroupResponsibility.Technician);
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
 
             var act = async () => await _ticketService.AssignTechnician(ticketId, newTechnicianId);
@@ -378,7 +454,7 @@ namespace DeskFlow.Tests.UnitTests
             var ticketId = 1;
             var newTechnicianId = "tech-1";
             var ticket = _fixture.Build<TicketDTO>()
-                .With(t => t.DepartmentId, 1)
+                .With(t => t.SupportGroupId, 1)
                 .Create();
 
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
@@ -392,24 +468,27 @@ namespace DeskFlow.Tests.UnitTests
         }
 
         [Fact]
-        public async Task AssignTechnician_WithAgentFromDifferentDepartment_ThrowsBusinessRuleViolationException()
+        public async Task AssignTechnician_RejectsTechnicianOutsideTicketGroup()
         {
             var ticketId = 1;
-            var newTechnicianId = "tech-1";
+            var newTechnicianId = "tech-2";
             var ticket = _fixture.Build<TicketDTO>()
-                .With(t => t.DepartmentId, 1)
+                .With(t => t.SupportGroupId, 1)
                 .Create();
             var technician = new ApplicationUser { DepartmentId = 2, FullName = "Tech User" };
 
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
             _identityService.Setup(x => x.FindByIdAsync(newTechnicianId)).ReturnsAsync(technician);
-            _currentUserService.Setup(x => x.UserId).Returns("tech-1");
+            _identityService.Setup(x => x.GetUserRolesAsync(technician)).ReturnsAsync(new List<string> { nameof(RoleEnum.Agent) });
+            _currentUserService.Setup(x => x.UserId).Returns("leader-1");
             _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Agent);
-            _currentUserService.Setup(x => x.DeptId).Returns(1);    
+            _supportGroup.Setup(x => x.GetResponsibilityAsync("leader-1", 1)).ReturnsAsync(SupportGroupResponsibility.Leader);
+            _supportGroup.Setup(x => x.IsMemberAsync(newTechnicianId, 1)).ReturnsAsync(false);
 
             var act = async () => await _ticketService.AssignTechnician(ticketId, newTechnicianId);
 
             await act.Should().ThrowAsync<BusinessRuleViolationException>();
+            _unitOfWork.Verify(x => x.Ticket.AssignTechnician(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
 
         [Fact]
@@ -418,7 +497,7 @@ namespace DeskFlow.Tests.UnitTests
             var ticketId = 1;
             var newTechnicianId = "tech-2";
             var ticket = _fixture.Build<TicketDTO>()
-                .With(t => t.DepartmentId, 1)
+                .With(t => t.SupportGroupId, 1)
                 .With(t => t.AssignedToFullname, (string?)null)
                 .Create();
             var technician = new ApplicationUser { Id = newTechnicianId, DepartmentId = 2, FullName = "Tech User" };
@@ -426,8 +505,10 @@ namespace DeskFlow.Tests.UnitTests
             _currentUserService.Setup(x => x.UserId).Returns("admin-1");
             _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Admin);
             _currentUserService.Setup(x => x.DeptId).Returns(1);
+            _supportGroup.Setup(x => x.IsMemberAsync(newTechnicianId, 1)).ReturnsAsync(true);
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
             _identityService.Setup(x => x.FindByIdAsync(newTechnicianId)).ReturnsAsync(technician);
+            _identityService.Setup(x => x.GetUserRolesAsync(technician)).ReturnsAsync(new List<string> { nameof(RoleEnum.Agent) });
             _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
             _unitOfWork.Setup(x => x.Ticket.AssignTechnician(ticketId, newTechnicianId, "admin-1")).Returns(Task.CompletedTask);
             _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
@@ -438,30 +519,63 @@ namespace DeskFlow.Tests.UnitTests
         }
 
         [Fact]
-        public async Task AssignTechnician_WithValidData_AssignsTechnicianAndCreatesAuditLog()
+        public async Task AssignTechnician_GroupLeaderCanAssignAnotherGroupAgent()
+        {
+            const int ticketId = 1;
+            const string leaderId = "leader-1";
+            const string assignedAgentId = "agent-2";
+            var ticket = _fixture.Build<TicketDTO>()
+                .With(t => t.SupportGroupId, 1)
+                .With(t => t.AssignedToFullname, (string?)null)
+                .Create();
+            var assignedAgent = new ApplicationUser { Id = assignedAgentId, FullName = "Assigned Agent" };
+
+            _currentUserService.Setup(x => x.UserId).Returns(leaderId);
+            _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Agent);
+            _supportGroup.Setup(x => x.GetResponsibilityAsync(leaderId, 1)).ReturnsAsync(SupportGroupResponsibility.Leader);
+            _supportGroup.Setup(x => x.IsMemberAsync(assignedAgentId, 1)).ReturnsAsync(true);
+            _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
+            _identityService.Setup(x => x.FindByIdAsync(assignedAgentId)).ReturnsAsync(assignedAgent);
+            _identityService.Setup(x => x.GetUserRolesAsync(assignedAgent)).ReturnsAsync(new List<string> { nameof(RoleEnum.Agent) });
+            _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
+            _unitOfWork.Setup(x => x.Ticket.AssignTechnician(ticketId, assignedAgentId, leaderId)).Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.CommitAsync()).ReturnsAsync(1);
+
+            await _ticketService.AssignTechnician(ticketId, assignedAgentId);
+
+            _unitOfWork.Verify(x => x.Ticket.AssignTechnician(ticketId, assignedAgentId, leaderId), Times.Once);
+        }
+
+        [Fact]
+        public async Task AssignTechnician_TechnicianSelfAssignsUnassignedGroupTicket()
         {
             var ticketId = 1;
             var newTechnicianId = "tech-1";
             var ticket = _fixture.Build<TicketDTO>()
-                .With(t => t.DepartmentId, 1)
+                .With(t => t.SupportGroupId, 1)
+                .With(t => t.AssignedToId, (string?)null)
                 .With(t => t.AssignedToFullname, (string?)null)
                 .Create();
-            var technician = new ApplicationUser { DepartmentId = 1, FullName = "Tech User" };
+            var technician = new ApplicationUser { Id = newTechnicianId, DepartmentId = 1, FullName = "Tech User" };
 
             _currentUserService.Setup(x => x.UserId).Returns("tech-1");
             _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Agent);
             _currentUserService.Setup(x => x.DeptId).Returns(1);
+            _supportGroup.Setup(x => x.GetResponsibilityAsync("tech-1", 1)).ReturnsAsync(SupportGroupResponsibility.Technician);
+            _supportGroup.Setup(x => x.IsMemberAsync(newTechnicianId, 1)).ReturnsAsync(true);
 
             _unitOfWork.Setup(x => x.Ticket.GetTicketAsync(ticketId)).ReturnsAsync(ticket);
             _identityService.Setup(x => x.FindByIdAsync(newTechnicianId)).ReturnsAsync(technician);
+            _identityService.Setup(x => x.GetUserRolesAsync(technician)).ReturnsAsync(new List<string> { nameof(RoleEnum.Agent) });
             _unitOfWork.Setup(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>())).ReturnsAsync(new TicketAuditLog());
             _unitOfWork.Setup(x => x.Ticket.AssignTechnician(ticketId, newTechnicianId, "tech-1")).Returns(Task.CompletedTask);
 
             var act = async () => await _ticketService.AssignTechnician(ticketId, newTechnicianId);
 
             await act.Should().NotThrowAsync();
-            _unitOfWork.Verify(x => x.TicketAuditLog.CreateAsync(It.IsAny<TicketAuditLog>()), Times.Once);
-            _unitOfWork.Verify(x => x.Ticket.AssignTechnician(ticketId, newTechnicianId, "tech-1"), Times.Once);
+            ticket.AssignedToId.Should().BeNull();
+            _unitOfWork.Verify(x => x.TicketAuditLog.CreateAsync(It.Is<TicketAuditLog>(log => log.OldValue == "Unassigned" && log.NewValue == technician.FullName)), Times.Once);
+            _unitOfWork.Verify(x => x.Ticket.AssignTechnician(ticketId, "tech-1", "tech-1"), Times.Once);
         }
 
         #endregion
@@ -524,7 +638,7 @@ namespace DeskFlow.Tests.UnitTests
         #region GetAllTickets
 
         [Fact]
-        public async Task GetAllTicketsAsync_AgentRole_FiltersByDepartment()
+        public async Task GetAllTicketsAsync_AgentRole_FiltersBySupportGroupMembership()
         {
             var queryParams = new TicketQueryParams();
             TicketQueryParams? captured = null;
@@ -533,6 +647,8 @@ namespace DeskFlow.Tests.UnitTests
             _currentUserService.Setup(x => x.Role).Returns(RoleEnum.Agent);
             _currentUserService.Setup(x => x.DeptId).Returns(3);
             _currentUserService.Setup(x => x.UserId).Returns("agent");
+            _supportGroup.Setup(x => x.GetGroupIdsForUserAsync("agent"))
+                .ReturnsAsync(new[] { 1, 2 });
 
             _unitOfWork.Setup(x => x.Ticket.GetAllAsync(It.IsAny<TicketQueryParams>()))
                 .Callback<TicketQueryParams>(p => captured = p)
@@ -542,7 +658,8 @@ namespace DeskFlow.Tests.UnitTests
 
             result.Should().BeEquivalentTo(expected);
             captured.Should().NotBeNull();
-            captured!.DepartmentId.Should().Be(3);
+            captured!.AgentUserId.Should().Be("agent");
+            captured.AgentSupportGroupIds.Should().BeEquivalentTo(new[] { 1, 2 });
             captured.ReporterId.Should().BeNull();
         }
 

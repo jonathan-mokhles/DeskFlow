@@ -37,7 +37,8 @@ namespace DeskFlow.Core.Mappings
             return new TicketDTO
             {
                 Id = ticket.Id,
-                DepartmentId = ticket.Category?.DepartmentId ?? 0,
+                CategoryId = ticket.CategoryId,
+                SupportGroupId = ticket.SupportGroupId,
                 priority = ticket.Priority,
                 Impact = ticket.Impact,
                 Urgency = ticket.Urgency,
@@ -65,7 +66,9 @@ namespace DeskFlow.Core.Mappings
                 Status = ticket.Status.ToString(),
                 Type = ticket.Type.ToString(),
                 CategoryName = ticket.Category?.Name ?? string.Empty,
-                DepartmentName = ticket.Category?.Department?.Name ?? string.Empty,
+                DepartmentName = ticket.ReportedBy?.Department?.Name ?? string.Empty,
+                SupportGroupId = ticket.SupportGroupId,
+                SupportGroupName = ticket.SupportGroup?.Name ?? string.Empty,
                 AssignedToName = ticket.AssignedTo?.FullName,
                 ReportedByName = ticket.ReportedBy?.FullName ?? string.Empty,
                 SLAResponseBreached = ticket.SLAResponseBreached,
@@ -96,7 +99,9 @@ namespace DeskFlow.Core.Mappings
                 SLAResolutionBreached = ticket.SLAResolutionBreached,
                 LastModifiedById = ticket.LastModifiedById,
                 CategoryName = ticket.Category?.Name ?? string.Empty,
-                DepartmentName = ticket.Category?.Department?.Name ?? string.Empty,
+                DepartmentName = ticket.ReportedBy?.Department?.Name ?? string.Empty,
+                SupportGroupId = ticket.SupportGroupId,
+                SupportGroupName = ticket.SupportGroup?.Name ?? string.Empty,
                 ReportedByName = ticket.ReportedBy?.FullName ?? string.Empty,
                 AssignedToName = ticket.AssignedTo?.FullName,
                 LastModifiedByName = ticket.LastModifiedBy?.FullName ?? string.Empty

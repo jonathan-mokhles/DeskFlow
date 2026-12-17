@@ -19,11 +19,10 @@ namespace DeskFlow.Core.Domain.Entity
         public string? Description { get; set; }
 
         [Required]
-        public int DepartmentId { get; set; }
+        public int DefaultSupportGroupId { get; set; }
 
-        // Navigation Properties
-        [ForeignKey(nameof(DepartmentId))]
-        public Department Department { get; set; } = null!;
+        [ForeignKey(nameof(DefaultSupportGroupId))]
+        public SupportGroup DefaultSupportGroup { get; set; } = null!;
 
         public ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
         public ICollection<SLASetting> SLASettings { get; set; } = new List<SLASetting>();
