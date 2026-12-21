@@ -44,7 +44,18 @@ namespace DeskFlow.Core.Services
                 throw new ValidationException($"SLA settings not found for priority {priority}.");
             }
 
+            var category = await _unitOfWork.Category.GetByIdAsync(ticketDTO.CategoryId);
+            if (category == null)
+            {
+                throw new ValidationException($"Category {ticketDTO.CategoryId} was not found.");
+            }
+            if (!category.DefaultSupportGroup.IsActive)
+            {
+                throw new ValidationException($"The default support group for category {ticketDTO.CategoryId} is inactive.");
+            }
+
             Ticket ticket = ticketDTO.ToEntity();
+            ticket.SupportGroupId = category.DefaultSupportGroupId;
             ticket.Priority = priority;
             ticket.Status = ticket.Type == TicketTypeEnum.ServiceRequest ? TicketStatus.Approval : TicketStatus.Open;
             ticket.ReportedById = _currentUser.UserId;
@@ -66,12 +77,11 @@ namespace DeskFlow.Core.Services
                 NewValue = $"Title: {ticket.Title}, Description: {ticket.Description}, Type: {ticket.Type}, Impact: {ticket.Impact}, Urgency: {ticket.Urgency}, Priority: {ticket.Priority}, Status: {ticket.Status}, CategoryId: {ticket.CategoryId}"
             };
             await _unitOfWork.TicketAuditLog.CreateAsync(auditLog);
-            var managerEmail = await _unitOfWork.User.GetManagerDepartmentEmailByCategoryIdAsync(ticketDTO.CategoryId);
+            var groupLeaderEmails = await _unitOfWork.SupportGroup.GetLeaderEmailsAsync(category.DefaultSupportGroupId);
             await _unitOfWork.CommitAsync();
-
-            if (!string.IsNullOrEmpty(managerEmail))
+            foreach (var email in groupLeaderEmails)
             {
-                _backgroundJobService.EnqueueEmail(managerEmail, "New Ticket Created", $"A new ticket has been created with ID {ticket.Id}. Please check the system for details.");
+                _backgroundJobService.EnqueueEmail(email, "New Ticket Created", $"A new ticket has been created with ID {ticket.Id}. Please check the system for details.");
             }
 
 
@@ -83,7 +93,8 @@ namespace DeskFlow.Core.Services
         {
             if (_currentUser.Role == RoleEnum.Agent)
             {
-                queryParams.DepartmentId = _currentUser.DeptId;
+                queryParams.AgentUserId = _currentUser.UserId;
+                queryParams.AgentSupportGroupIds = await _unitOfWork.SupportGroup.GetGroupIdsForUserAsync(_currentUser.UserId);
             }
             else if (_currentUser.Role == RoleEnum.User)
             {
@@ -102,6 +113,23 @@ namespace DeskFlow.Core.Services
             }
 
             TicketPriority newPriority = PriorityCalculationRules.Calculate(updateTicket.Impact, updateTicket.Urgency);
+            if (existingTicket.CategoryId != updateTicket.CategoryId)
+            {
+                var category = await _unitOfWork.Category.GetByIdAsync(updateTicket.CategoryId);
+                if (category == null)
+                {
+                    throw new ValidationException($"Category {updateTicket.CategoryId} was not found.");
+                }
+                if (!category.DefaultSupportGroup.IsActive)
+                {
+                    throw new ValidationException($"The default support group for category {updateTicket.CategoryId} is inactive.");
+                }
+                updateTicket.SupportGroupId = category.DefaultSupportGroupId;
+            }
+            else
+            {
+                updateTicket.SupportGroupId = existingTicket.SupportGroupId;
+            }
             updateTicket.Priority = newPriority;
             updateTicket.LastModifiedById = _currentUser.UserId;
             updateTicket.SLAResponseDeadline = existingTicket.SLAResponseDeadline;
@@ -129,8 +157,8 @@ namespace DeskFlow.Core.Services
                 ChangedById = _currentUser.UserId,
                 ChangeType = "Updated Ticket",
                 ChangedDate = DateTime.UtcNow,
-                OldValue = $"Impact: {existingTicket.Impact}, Urgency: {existingTicket.Urgency}, Priority: {existingTicket.priority}",
-                NewValue = $"Impact: {updateTicket.Impact}, Urgency: {updateTicket.Urgency}, Priority: {newPriority}"
+                OldValue = $"CategoryId: {existingTicket.CategoryId}, SupportGroupId: {existingTicket.SupportGroupId}, Impact: {existingTicket.Impact}, Urgency: {existingTicket.Urgency}, Priority: {existingTicket.priority}",
+                NewValue = $"CategoryId: {updateTicket.CategoryId}, SupportGroupId: {updateTicket.SupportGroupId}, Impact: {updateTicket.Impact}, Urgency: {updateTicket.Urgency}, Priority: {newPriority}"
             });
             await _unitOfWork.Ticket.UpdateAsync(updateTicket);
             await _unitOfWork.CommitAsync();
@@ -244,9 +272,21 @@ namespace DeskFlow.Core.Services
             {
                 throw new TicketNotFoundException();
             }
-            if (_currentUser.Role == RoleEnum.Agent && newtechnicianId != _currentUser.UserId)
+            if (!ticket.SupportGroupId.HasValue)
             {
-                throw new BusinessRuleViolationException("Agents can only assign themselves to a ticket.");
+                throw new BusinessRuleViolationException("The ticket is not assigned to a support group.");
+            }
+
+            var currentResponsibility = await _unitOfWork.SupportGroup.GetResponsibilityAsync(_currentUser.UserId, ticket.SupportGroupId.Value);
+            if (_currentUser.Role == RoleEnum.Agent && currentResponsibility == null)
+            {
+                throw new BusinessRuleViolationException("You are not a member of the ticket's support group.");
+            }
+            if (_currentUser.Role == RoleEnum.Agent &&
+                currentResponsibility == SupportGroupResponsibility.Technician &&
+                newtechnicianId != _currentUser.UserId)
+            {
+                throw new BusinessRuleViolationException("Only support group leaders can assign tickets to other agents.");
             }
 
             ApplicationUser? NewAssigned = await _identityService.FindByIdAsync(newtechnicianId);
@@ -254,11 +294,16 @@ namespace DeskFlow.Core.Services
             {
                 throw new NotFoundException("Agent not found.");
             }
-            if (_currentUser.Role != RoleEnum.Admin && NewAssigned.DepartmentId != _currentUser.DeptId)
+            var assignedRoles = await _identityService.GetUserRolesAsync(NewAssigned);
+            if (!NewAssigned.IsActive || !assignedRoles.Contains(nameof(RoleEnum.Agent), StringComparer.OrdinalIgnoreCase))
             {
-                throw new BusinessRuleViolationException("Cannot assign an agent from a different department.");
+                throw new BusinessRuleViolationException("Only active Agents can be assigned to support group tickets.");
             }
-            
+            if (!await _unitOfWork.SupportGroup.IsMemberAsync(newtechnicianId, ticket.SupportGroupId.Value))
+            {
+                throw new BusinessRuleViolationException("The selected agent is not a member of the ticket's support group.");
+            }
+
             await _unitOfWork.TicketAuditLog.CreateAsync(new TicketAuditLog
             {
                 TicketId = ticketId,
@@ -314,9 +359,9 @@ namespace DeskFlow.Core.Services
                 {
                     _backgroundJobService.EnqueueEmail(emails.TechnicianEmail, "SLA Response Breached", "The SLA response time for your ticket has been breached.");
                 }
-                if(!string.IsNullOrEmpty(emails.ManagerEmail))
+                foreach (var email in emails.SupportGroupLeaderEmails)
                 {
-                    _backgroundJobService.EnqueueEmail(emails.ManagerEmail, "SLA Response Breached", "The SLA response time for a ticket in your department has been breached.");
+                    _backgroundJobService.EnqueueEmail(email, "SLA Response Breached", "The SLA response time for a ticket in your support group has been breached.");
                 }
             }
             var resolutionBreachedTicketIds = await _unitOfWork.Ticket.GetTicketIdsResolutionDeadlineBreachedAsync();
@@ -324,9 +369,9 @@ namespace DeskFlow.Core.Services
             {
                 var emails = await _unitOfWork.Ticket.GetTicketUsersEmailsAsync(ticketId);
                 await _unitOfWork.Ticket.UpdateSLAResolutionStatus(ticketId);
-                if(!string.IsNullOrEmpty(emails.ManagerEmail))
+                foreach (var email in emails.SupportGroupLeaderEmails)
                 {
-                    _backgroundJobService.EnqueueEmail(emails.ManagerEmail, "SLA Resolution Breached", "The SLA resolution time for a ticket in your department has been breached.");
+                    _backgroundJobService.EnqueueEmail(email, "SLA Resolution Breached", "The SLA resolution time for a ticket in your support group has been breached.");
                 }
                 if(!string.IsNullOrEmpty(emails.TechnicianEmail))
                 {

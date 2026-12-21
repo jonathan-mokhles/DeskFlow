@@ -20,6 +20,8 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
         public string Type { get; set; } = string.Empty;
         public string? CategoryName { get; set; } = string.Empty;
         public string? DepartmentName { get; set; } = string.Empty;
+        public int? SupportGroupId { get; set; }
+        public string? SupportGroupName { get; set; } = string.Empty;
         public string? AssignedToName { get; set; }
         public string? ReportedByName { get; set; } = string.Empty;
         public bool SLAResponseBreached { get; set; } = false;

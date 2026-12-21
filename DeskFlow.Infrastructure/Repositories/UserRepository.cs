@@ -62,21 +62,6 @@ namespace DeskFlow.Infrastructure.Repositories
                 .ToList();
         }
 
-        public async Task<string?> GetManagerDepartmentEmailByCategoryIdAsync(int categoryId)
-        {
-            return await _context.Categories
-                .Where(c => c.Id == categoryId)
-                .Join(_context.Departments,
-                    c => c.DepartmentId,
-                    d => d.Id,
-                    (c, d) => d)
-                .Join(_context.Users,
-                    d => d.ManagerId,
-                    u => u.Id,
-                    (d, u) => u.Email)
-                .FirstOrDefaultAsync();
-        }
-
         public Task<UserResponseDTO?> GetUserByIdAsync(string Id)
         {
             var query = from u in _context.Users

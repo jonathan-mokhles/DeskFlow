@@ -3,6 +3,7 @@ using DeskFlow.Core.Domain.RepositoriesContracts;
 using DeskFlow.Core.DTOs.CategoryDTOs;
 using DeskFlow.Infrastructure.DbContext;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -20,6 +21,9 @@ namespace DeskFlow.Infrastructure.Repositories
 
         public async Task<Category> CreateAsync(Category category)
         {
+            category.DefaultSupportGroup = await _db.SupportGroups
+                .FirstOrDefaultAsync(group => group.Id == category.DefaultSupportGroupId && group.IsActive)
+                ?? throw new ValidationException($"Active support group {category.DefaultSupportGroupId} was not found.");
             await _db.Categories.AddAsync(category);
             return category;
         }
@@ -36,13 +40,22 @@ namespace DeskFlow.Infrastructure.Repositories
 
         public async Task<IEnumerable<Category>> GetAllAsync()
         {
-            return await _db.Categories.Include(c => c.Department).ToListAsync();
+            return await _db.Categories.Include(category => category.DefaultSupportGroup).ToListAsync();
         }
 
-        public Task UpdateAsync(Category category)
+        public Task<Category?> GetByIdAsync(int id)
         {
+            return _db.Categories
+                .Include(category => category.DefaultSupportGroup)
+                .FirstOrDefaultAsync(category => category.Id == id);
+        }
+
+        public async Task UpdateAsync(Category category)
+        {
+            category.DefaultSupportGroup = await _db.SupportGroups
+                .FirstOrDefaultAsync(group => group.Id == category.DefaultSupportGroupId && group.IsActive)
+                ?? throw new ValidationException($"Active support group {category.DefaultSupportGroupId} was not found.");
             _db.Categories.Update(category);
-            return Task.CompletedTask;
         }
     }
 }

@@ -13,10 +13,12 @@ namespace DeskFlow.Core.Authorization.Handlers
     public class AdminOrAgentHandler : AuthorizationHandler<AdminOrAgentRequirement, int>
     {
         private readonly ITicketRepository _ticketRepository;
+        private readonly ISupportGroupRepository _supportGroupRepository;
 
-        public AdminOrAgentHandler(ITicketRepository ticketRepository)
+        public AdminOrAgentHandler(ITicketRepository ticketRepository, ISupportGroupRepository supportGroupRepository)
         {
             _ticketRepository = ticketRepository;
+            _supportGroupRepository = supportGroupRepository;
         }
 
         protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AdminOrAgentRequirement requirement, int resource)
@@ -33,8 +35,10 @@ namespace DeskFlow.Core.Authorization.Handlers
                 return;
             }
 
-            int departmentId = int.TryParse(context.User.FindFirstValue("DeptId"), out var value) ? value : 0;
-            if (context.User.IsInRole(nameof(RoleEnum.Agent)) && departmentId == ticket.DepartmentId)
+            string userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+            if (context.User.IsInRole(nameof(RoleEnum.Agent)) &&
+                ticket.SupportGroupId.HasValue &&
+                await _supportGroupRepository.IsMemberAsync(userId, ticket.SupportGroupId.Value))
             {
                 context.Succeed(requirement);
             }
