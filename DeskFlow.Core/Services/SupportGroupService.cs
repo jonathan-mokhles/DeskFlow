@@ -31,6 +31,52 @@ namespace DeskFlow.Core.Services
             }).ToArray();
         }
 
+        public async Task<SupportGroupResponseDTO> GetByIdAsync(int supportGroupId)
+        {
+            var group = await GetGroupOrThrowAsync(supportGroupId);
+            return ToResponseDto(group);
+        }
+
+        public async Task<int> CreateAsync(CreateSupportGroupDTO request)
+        {
+            await ValidateNameAsync(request.Name);
+
+            var group = new SupportGroup
+            {
+                Name = request.Name.Trim(),
+                Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+                IsActive = true
+            };
+
+            await _unitOfWork.SupportGroup.CreateAsync(group);
+            await _unitOfWork.CommitAsync();
+            return group.Id;
+        }
+
+        public async Task UpdateAsync(int supportGroupId, UpdateSupportGroupDTO request)
+        {
+            var group = await GetGroupOrThrowAsync(supportGroupId);
+            await ValidateNameAsync(request.Name, supportGroupId);
+
+            group.Name = request.Name.Trim();
+            group.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+            group.IsActive = request.IsActive;
+
+            await _unitOfWork.SupportGroup.UpdateAsync(group);
+            await _unitOfWork.CommitAsync();
+        }
+
+        public async Task DeleteAsync(int supportGroupId)
+        {
+            await GetGroupOrThrowAsync(supportGroupId);
+            if (!await _unitOfWork.SupportGroup.DeactivateAsync(supportGroupId))
+            {
+                throw new NotFoundException("Support group not found.");
+            }
+
+            await _unitOfWork.CommitAsync();
+        }
+
         public async Task<IReadOnlyCollection<SupportGroupMemberResponseDTO>> GetMembersAsync(int supportGroupId)
         {
             await GetGroupOrThrowAsync(supportGroupId);
@@ -96,6 +142,33 @@ namespace DeskFlow.Core.Services
         {
             return await _unitOfWork.SupportGroup.GetByIdAsync(supportGroupId)
                 ?? throw new NotFoundException("Support group not found.");
+        }
+
+        private async Task ValidateNameAsync(string name, int? excludedSupportGroupId = null)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ValidationException("Support group name is required.");
+            }
+
+            var groups = await _unitOfWork.SupportGroup.GetAllAsync();
+            if (groups.Any(group =>
+                (!excludedSupportGroupId.HasValue || group.Id != excludedSupportGroupId.Value) &&
+                string.Equals(group.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new ValidationException("A support group with this name already exists.");
+            }
+        }
+
+        private static SupportGroupResponseDTO ToResponseDto(SupportGroup group)
+        {
+            return new SupportGroupResponseDTO
+            {
+                Id = group.Id,
+                Name = group.Name,
+                Description = group.Description,
+                IsActive = group.IsActive
+            };
         }
     }
 }

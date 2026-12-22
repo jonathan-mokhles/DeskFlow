@@ -9,6 +9,7 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
     {
         public int Id { get; set; }
         public int CategoryId { get; set; }
+        public int? ServiceCatalogItemId { get; set; }
         public int? SupportGroupId { get; set; }
         public TicketPriority priority { get; set; }
         public TicketImpact Impact { get; set; }

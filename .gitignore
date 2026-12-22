@@ -370,4 +370,8 @@ DeskFlow.Infrastructure/Migrations
 DeskFlow.Infrastructure/Migrations/*
 !DeskFlow.Infrastructure/Migrations/20261217115420_AddSupportGroups.cs
 !DeskFlow.Infrastructure/Migrations/20261217115420_AddSupportGroups.Designer.cs
+!DeskFlow.Infrastructure/Migrations/20261221141613_AddServiceCatalog.cs
+!DeskFlow.Infrastructure/Migrations/20261221141613_AddServiceCatalog.Designer.cs
+!DeskFlow.Infrastructure/Migrations/20261221164048_RemoveDynamicServiceRequestForms.cs
+!DeskFlow.Infrastructure/Migrations/20261221164048_RemoveDynamicServiceRequestForms.Designer.cs
 

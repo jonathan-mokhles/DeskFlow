@@ -90,7 +90,9 @@ namespace DeskFlow.Infrastructure.Repositories
                 CategoryName = t.Category != null ? t.Category.Name : null,
                 DepartmentName = t.ReportedBy.Department != null ? t.ReportedBy.Department.Name : null,
                 SupportGroupId = t.SupportGroupId,
-                SupportGroupName = t.SupportGroup != null ? t.SupportGroup.Name : null
+                SupportGroupName = t.SupportGroup != null ? t.SupportGroup.Name : null,
+                ServiceCatalogItemId = t.ServiceCatalogItemId,
+                ServiceCatalogItemName = t.ServiceCatalogItem != null ? t.ServiceCatalogItem.Name : null
             }).Skip(skip).Take(queryParams.PageSize).ToListAsync();
         }
 
@@ -145,6 +147,8 @@ namespace DeskFlow.Infrastructure.Repositories
                 DepartmentName = t.ReportedBy.Department != null ? t.ReportedBy.Department.Name : string.Empty,
                 SupportGroupId = t.SupportGroupId,
                 SupportGroupName = t.SupportGroup != null ? t.SupportGroup.Name : string.Empty,
+                ServiceCatalogItemId = t.ServiceCatalogItemId,
+                ServiceCatalogItemName = t.ServiceCatalogItem != null ? t.ServiceCatalogItem.Name : null,
                 ReportedByName = t.ReportedBy.FullName,
                 AssignedToName = t.AssignedTo != null ? t.AssignedTo.FullName : null,
                 LastModifiedByName = t.LastModifiedBy.FullName
@@ -176,6 +180,16 @@ namespace DeskFlow.Infrastructure.Repositories
             await _db.Tickets.Where(t => t.Id == ticketId).ExecuteUpdateAsync(t => t.SetProperty(t => t.AssignedToId, technicianId).SetProperty(t => t.LastModifiedById, userID).SetProperty(t => t.LastModifiedDate, DateTime.UtcNow).SetProperty(t => t.AssignedDate, DateTime.UtcNow));
         }
 
+        public async Task ReassignSupportGroupAsync(int ticketId, int supportGroupId, string userId)
+        {
+            await _db.Tickets.Where(t => t.Id == ticketId).ExecuteUpdateAsync(t => t
+                .SetProperty(t => t.SupportGroupId, supportGroupId)
+                .SetProperty(t => t.AssignedToId, (string?)null)
+                .SetProperty(t => t.AssignedDate, (DateTime?)null)
+                .SetProperty(t => t.LastModifiedById, userId)
+                .SetProperty(t => t.LastModifiedDate, DateTime.UtcNow));
+        }
+
         public async Task<TicketDTO?> GetTicketAsync(int ticketId)
         {
             return await _db.Tickets
@@ -184,6 +198,7 @@ namespace DeskFlow.Infrastructure.Repositories
                 {
                     Id = t.Id,
                     CategoryId = t.CategoryId,
+                    ServiceCatalogItemId = t.ServiceCatalogItemId,
                     SupportGroupId = t.SupportGroupId,
                     priority = t.Priority,
                     Impact = t.Impact,

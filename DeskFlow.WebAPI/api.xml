@@ -315,6 +315,11 @@
             <returns>A result indicating the outcome of the operation. Returns a 204 No Content response if the assignment is
             successful.</returns>
         </member>
+        <member name="M:DeskFlow.WebAPI.Controllers.TicketsController.ReassignSupportGroup(System.Int32,DeskFlow.Core.DTOs.TicketDTOs.ReassignTicketSupportGroupDTO)">
+            <summary>
+            Reassigns a ticket to another support group and clears its individual agent assignment.
+            </summary>
+        </member>
         <member name="M:DeskFlow.WebAPI.Controllers.TicketsController.UpdateTicketImpactUrgency(System.Int32,DeskFlow.Core.DTOs.TicketDTOs.TicketImpactUrgencyUpdateDTO)">
             <summary>
             Updates the impact and urgency of a ticket; priority is recalculated from those values.

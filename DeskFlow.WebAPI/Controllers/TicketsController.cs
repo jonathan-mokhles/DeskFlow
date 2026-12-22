@@ -191,6 +191,30 @@ namespace DeskFlow.WebAPI.Controllers
             return NoContent();
         }
 
+        /// <summary>
+        /// Reassigns a ticket to another support group and clears its individual agent assignment.
+        /// </summary>
+        [HttpPatch("{ticketId}/reassign-support-group")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
+        public async Task<ActionResult> ReassignSupportGroup(int ticketId, ReassignTicketSupportGroupDTO reassignDTO)
+        {
+            var authorizationResult = await _authorizationService.AuthorizeAsync(User, ticketId, "AdminOrAgent");
+            if (!authorizationResult.Succeeded)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse
+                {
+                    Message = "You do not have permission to reassign this ticket.",
+                    Errors = new List<string> { "Unauthorized access." },
+                    TraceId = HttpContext.TraceIdentifier
+                });
+            }
+
+            await _ticketService.ReassignSupportGroupAsync(ticketId, reassignDTO);
+            return NoContent();
+        }
+
 
         /// <summary>
         /// Updates the impact and urgency of a ticket; priority is recalculated from those values.

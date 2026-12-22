@@ -14,8 +14,9 @@ namespace DeskFlow.Core.Mappings
                 Description = dto.Description,
                 Impact = dto.Impact,
                 Urgency = dto.Urgency,
-                CategoryId = dto.CategoryId,
-                Type = dto.Type
+                CategoryId = dto.CategoryId.GetValueOrDefault(),
+                Type = dto.Type,
+                ServiceCatalogItemId = dto.ServiceCatalogItemId
             };
         }
 
@@ -38,6 +39,7 @@ namespace DeskFlow.Core.Mappings
             {
                 Id = ticket.Id,
                 CategoryId = ticket.CategoryId,
+                ServiceCatalogItemId = ticket.ServiceCatalogItemId,
                 SupportGroupId = ticket.SupportGroupId,
                 priority = ticket.Priority,
                 Impact = ticket.Impact,
@@ -69,6 +71,8 @@ namespace DeskFlow.Core.Mappings
                 DepartmentName = ticket.ReportedBy?.Department?.Name ?? string.Empty,
                 SupportGroupId = ticket.SupportGroupId,
                 SupportGroupName = ticket.SupportGroup?.Name ?? string.Empty,
+                ServiceCatalogItemId = ticket.ServiceCatalogItemId,
+                ServiceCatalogItemName = ticket.ServiceCatalogItem?.Name,
                 AssignedToName = ticket.AssignedTo?.FullName,
                 ReportedByName = ticket.ReportedBy?.FullName ?? string.Empty,
                 SLAResponseBreached = ticket.SLAResponseBreached,
@@ -102,6 +106,8 @@ namespace DeskFlow.Core.Mappings
                 DepartmentName = ticket.ReportedBy?.Department?.Name ?? string.Empty,
                 SupportGroupId = ticket.SupportGroupId,
                 SupportGroupName = ticket.SupportGroup?.Name ?? string.Empty,
+                ServiceCatalogItemId = ticket.ServiceCatalogItemId,
+                ServiceCatalogItemName = ticket.ServiceCatalogItem?.Name,
                 ReportedByName = ticket.ReportedBy?.FullName ?? string.Empty,
                 AssignedToName = ticket.AssignedTo?.FullName,
                 LastModifiedByName = ticket.LastModifiedBy?.FullName ?? string.Empty

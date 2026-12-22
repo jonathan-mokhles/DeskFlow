@@ -22,9 +22,11 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
         [EnumDataType(typeof(TicketUrgency))]
         public TicketUrgency Urgency { get; set; }
 
-        [Required]
-        public int CategoryId { get; set; }
+        [Range(1, int.MaxValue)]
+        public int? CategoryId { get; set; }
 
         public TicketTypeEnum Type { get; set; } = TicketTypeEnum.Incident;
+
+        public int? ServiceCatalogItemId { get; set; }
     }
 }
