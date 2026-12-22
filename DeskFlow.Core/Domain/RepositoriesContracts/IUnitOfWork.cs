@@ -11,6 +11,7 @@ namespace DeskFlow.Core.Domain.RepositoriesContracts
         ITicketCommentRepository TicketComment { get; }
         ISLASettingRepository SLASetting { get; }
         ICategoryRepository Category { get; }
+        IServiceCatalogRepository ServiceCatalog { get; }
         ISupportGroupRepository SupportGroup { get; }
         IDepartmentRepository Department { get; }
         IUserRepository User { get; }

@@ -230,6 +230,50 @@ namespace DeskFlow.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DeskFlow.Core.Domain.Entity.ServiceCatalogItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApproverUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("RequiresApproval")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SupportGroupId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApproverUserId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("SupportGroupId");
+
+                    b.ToTable("ServiceCatalogItems");
+                });
+
             modelBuilder.Entity("DeskFlow.Core.Domain.Entity.SupportGroup", b =>
                 {
                     b.Property<int>("Id")
@@ -362,6 +406,9 @@ namespace DeskFlow.Infrastructure.Migrations
                     b.Property<DateTime>("SLAResponseDeadline")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ServiceCatalogItemId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -388,6 +435,8 @@ namespace DeskFlow.Infrastructure.Migrations
                     b.HasIndex("LastModifiedById");
 
                     b.HasIndex("ReportedById");
+
+                    b.HasIndex("ServiceCatalogItemId");
 
                     b.HasIndex("SupportGroupId");
 
@@ -788,6 +837,32 @@ namespace DeskFlow.Infrastructure.Migrations
                         .HasForeignKey("CategoryId");
                 });
 
+            modelBuilder.Entity("DeskFlow.Core.Domain.Entity.ServiceCatalogItem", b =>
+                {
+                    b.HasOne("DeskFlow.Core.Domain.IdentityEntity.ApplicationUser", "Approver")
+                        .WithMany()
+                        .HasForeignKey("ApproverUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DeskFlow.Core.Domain.Entity.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DeskFlow.Core.Domain.Entity.SupportGroup", "SupportGroup")
+                        .WithMany()
+                        .HasForeignKey("SupportGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Approver");
+
+                    b.Navigation("Category");
+
+                    b.Navigation("SupportGroup");
+                });
+
             modelBuilder.Entity("DeskFlow.Core.Domain.Entity.SupportGroupMember", b =>
                 {
                     b.HasOne("DeskFlow.Core.Domain.Entity.SupportGroup", "SupportGroup")
@@ -832,6 +907,11 @@ namespace DeskFlow.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("DeskFlow.Core.Domain.Entity.ServiceCatalogItem", "ServiceCatalogItem")
+                        .WithMany("Tickets")
+                        .HasForeignKey("ServiceCatalogItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("DeskFlow.Core.Domain.Entity.SupportGroup", "SupportGroup")
                         .WithMany("Tickets")
                         .HasForeignKey("SupportGroupId")
@@ -844,6 +924,8 @@ namespace DeskFlow.Infrastructure.Migrations
                     b.Navigation("LastModifiedBy");
 
                     b.Navigation("ReportedBy");
+
+                    b.Navigation("ServiceCatalogItem");
 
                     b.Navigation("SupportGroup");
                 });
@@ -971,6 +1053,11 @@ namespace DeskFlow.Infrastructure.Migrations
                 {
                     b.Navigation("SLASettings");
 
+                    b.Navigation("Tickets");
+                });
+
+            modelBuilder.Entity("DeskFlow.Core.Domain.Entity.ServiceCatalogItem", b =>
+                {
                     b.Navigation("Tickets");
                 });
 

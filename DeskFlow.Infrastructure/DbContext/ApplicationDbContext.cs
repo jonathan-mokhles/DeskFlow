@@ -21,6 +21,7 @@ namespace DeskFlow.Infrastructure.DbContext
         public DbSet<SupportGroup> SupportGroups { get; set; }
         public DbSet<SupportGroupMember> SupportGroupMembers { get; set; }
         public DbSet<Category> Categories { get; set;}
+        public DbSet<ServiceCatalogItem> ServiceCatalogItems { get; set; }
         public DbSet<Ticket> Tickets { get; set; }
         public DbSet<TicketComment> TicketComments { get; set; }
         public DbSet<TicketAttachment> TicketAttachments { get; set; }
@@ -56,6 +57,30 @@ namespace DeskFlow.Infrastructure.DbContext
                 .HasOne(ticket => ticket.SupportGroup)
                 .WithMany(group => group.Tickets)
                 .HasForeignKey(ticket => ticket.SupportGroupId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ServiceCatalogItem>()
+                .HasOne(item => item.Category)
+                .WithMany()
+                .HasForeignKey(item => item.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ServiceCatalogItem>()
+                .HasOne(item => item.SupportGroup)
+                .WithMany()
+                .HasForeignKey(item => item.SupportGroupId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ServiceCatalogItem>()
+                .HasOne(item => item.Approver)
+                .WithMany()
+                .HasForeignKey(item => item.ApproverUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Ticket>()
+                .HasOne(ticket => ticket.ServiceCatalogItem)
+                .WithMany(item => item.Tickets)
+                .HasForeignKey(ticket => ticket.ServiceCatalogItemId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Ticket relationships

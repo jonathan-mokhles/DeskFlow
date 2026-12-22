@@ -74,5 +74,62 @@ namespace DeskFlow.Tests.UnitTests
             _supportGroups.Verify(repository => repository.SaveMemberAsync(It.IsAny<SupportGroupMember>()), Times.Never);
             _unitOfWork.Verify(unitOfWork => unitOfWork.CommitAsync(), Times.Never);
         }
+
+        [Fact]
+        public async Task CreateAsync_UniqueName_CreatesActiveGroup()
+        {
+            _supportGroups.Setup(repository => repository.GetAllAsync()).ReturnsAsync(Array.Empty<SupportGroup>());
+            _supportGroups.Setup(repository => repository.CreateAsync(It.Is<SupportGroup>(group =>
+                    group.Name == "Network" && group.IsActive)))
+                .ReturnsAsync((SupportGroup group) =>
+                {
+                    group.Id = 12;
+                    return group;
+                });
+            _unitOfWork.Setup(unitOfWork => unitOfWork.CommitAsync()).ReturnsAsync(1);
+
+            int id = await _service.CreateAsync(new CreateSupportGroupDTO
+            {
+                Name = "  Network  ",
+                Description = "Network support"
+            });
+
+            id.Should().Be(12);
+            _supportGroups.Verify(repository => repository.CreateAsync(It.IsAny<SupportGroup>()), Times.Once);
+            _unitOfWork.Verify(unitOfWork => unitOfWork.CommitAsync(), Times.Once);
+        }
+
+        [Fact]
+        public async Task CreateAsync_DuplicateName_ThrowsValidationException()
+        {
+            _supportGroups.Setup(repository => repository.GetAllAsync()).ReturnsAsync(new[]
+            {
+                new SupportGroup { Id = 1, Name = "Network", IsActive = true }
+            });
+
+            var act = () => _service.CreateAsync(new CreateSupportGroupDTO { Name = " network " });
+
+            await act.Should().ThrowAsync<ValidationException>();
+            _supportGroups.Verify(repository => repository.CreateAsync(It.IsAny<SupportGroup>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task DeleteAsync_ExistingGroup_DeactivatesGroup()
+        {
+            const int groupId = 3;
+            _supportGroups.Setup(repository => repository.GetByIdAsync(groupId)).ReturnsAsync(new SupportGroup
+            {
+                Id = groupId,
+                Name = "Network",
+                IsActive = true
+            });
+            _supportGroups.Setup(repository => repository.DeactivateAsync(groupId)).ReturnsAsync(true);
+            _unitOfWork.Setup(unitOfWork => unitOfWork.CommitAsync()).ReturnsAsync(1);
+
+            await _service.DeleteAsync(groupId);
+
+            _supportGroups.Verify(repository => repository.DeactivateAsync(groupId), Times.Once);
+            _unitOfWork.Verify(unitOfWork => unitOfWork.CommitAsync(), Times.Once);
+        }
     }
 }

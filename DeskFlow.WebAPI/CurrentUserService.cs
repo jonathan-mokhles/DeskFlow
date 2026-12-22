@@ -14,7 +14,7 @@ namespace DeskFlow.WebAPI
             _httpContextAccessor = httpContextAccessor;
         }
 
-        public string UserId =>
+        public string Id =>
             _httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
         public RoleEnum Role =>

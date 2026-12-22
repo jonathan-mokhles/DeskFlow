@@ -27,6 +27,30 @@ namespace DeskFlow.Infrastructure.Repositories
             return _db.SupportGroups.FirstOrDefaultAsync(group => group.Id == supportGroupId);
         }
 
+        public async Task<SupportGroup> CreateAsync(SupportGroup supportGroup)
+        {
+            await _db.SupportGroups.AddAsync(supportGroup);
+            return supportGroup;
+        }
+
+        public Task UpdateAsync(SupportGroup supportGroup)
+        {
+            _db.SupportGroups.Update(supportGroup);
+            return Task.CompletedTask;
+        }
+
+        public async Task<bool> DeactivateAsync(int supportGroupId)
+        {
+            var supportGroup = await _db.SupportGroups.FindAsync(supportGroupId);
+            if (supportGroup == null)
+            {
+                return false;
+            }
+
+            supportGroup.IsActive = false;
+            return true;
+        }
+
         public async Task<IReadOnlyCollection<SupportGroupMember>> GetMembersAsync(int supportGroupId)
         {
             return await _db.SupportGroupMembers

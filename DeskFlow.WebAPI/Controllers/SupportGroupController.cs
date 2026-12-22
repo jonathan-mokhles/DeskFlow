@@ -23,6 +23,34 @@ namespace DeskFlow.WebAPI.Controllers
             return Ok(await _supportGroupService.GetAllAsync());
         }
 
+        [HttpGet("{supportGroupId:int}")]
+        public async Task<ActionResult<SupportGroupResponseDTO>> GetById(int supportGroupId)
+        {
+            return Ok(await _supportGroupService.GetByIdAsync(supportGroupId));
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<SupportGroupResponseDTO>> Create(CreateSupportGroupDTO request)
+        {
+            int id = await _supportGroupService.CreateAsync(request);
+            var created = await _supportGroupService.GetByIdAsync(id);
+            return CreatedAtAction(nameof(GetById), new { supportGroupId = id }, created);
+        }
+
+        [HttpPut("{supportGroupId:int}")]
+        public async Task<IActionResult> Update(int supportGroupId, UpdateSupportGroupDTO request)
+        {
+            await _supportGroupService.UpdateAsync(supportGroupId, request);
+            return NoContent();
+        }
+
+        [HttpDelete("{supportGroupId:int}")]
+        public async Task<IActionResult> Delete(int supportGroupId)
+        {
+            await _supportGroupService.DeleteAsync(supportGroupId);
+            return NoContent();
+        }
+
         [HttpGet("{supportGroupId:int}/members")]
         public async Task<ActionResult<IReadOnlyCollection<SupportGroupMemberResponseDTO>>> GetMembers(int supportGroupId)
         {

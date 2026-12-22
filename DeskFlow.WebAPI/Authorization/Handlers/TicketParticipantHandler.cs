@@ -37,20 +37,18 @@ namespace DeskFlow.Core.Authorization.Handlers
             }
 
             string userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-            if (context.User.IsInRole(nameof(RoleEnum.Agent)))
+            if (ticket.ReportedById == userId)
             {
-                if (ticket.SupportGroupId.HasValue &&
-                    await _supportGroupRepository.IsMemberAsync(userId, ticket.SupportGroupId.Value))
-                {
-                    context.Succeed(requirement);
-                }
+                context.Succeed(requirement);
                 return;
             }
 
-            if (ticket.AssignedToId == userId || ticket.ReportedById == userId)
+            if (context.User.IsInRole(nameof(RoleEnum.Agent)) && ticket.SupportGroupId.HasValue && await _supportGroupRepository.IsMemberAsync(userId, ticket.SupportGroupId.Value))
             {
-                context.Succeed(requirement);
+ 
+               context.Succeed(requirement);
             }
+
         }
     }
 }

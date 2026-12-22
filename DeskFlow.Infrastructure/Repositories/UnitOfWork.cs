@@ -13,6 +13,7 @@ namespace DeskFlow.Infrastructure.Repositories
         public ITicketCommentRepository TicketComment { get; }
         public ISLASettingRepository SLASetting { get; }
         public ICategoryRepository Category { get; }
+        public IServiceCatalogRepository ServiceCatalog { get; }
         public ISupportGroupRepository SupportGroup { get; }
         public IDepartmentRepository Department { get; }
         public IUserRepository User { get; }
@@ -24,6 +25,7 @@ namespace DeskFlow.Infrastructure.Repositories
             ITicketCommentRepository ticketComment,
             ISLASettingRepository slaSetting,
             ICategoryRepository category,
+            IServiceCatalogRepository serviceCatalog,
             ISupportGroupRepository supportGroup,
             IDepartmentRepository department,
             IUserRepository user,
@@ -36,6 +38,7 @@ namespace DeskFlow.Infrastructure.Repositories
             TicketComment = ticketComment;
             SLASetting = slaSetting;
             Category = category;
+            ServiceCatalog = serviceCatalog;
             SupportGroup = supportGroup;
             Department = department;
             User = user;

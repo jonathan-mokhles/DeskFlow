@@ -192,6 +192,8 @@ This section defines the main functional capabilities that DeskFlow must provide
 
 - **FR-034:** The system shall allow authorized users to search and filter tickets using relevant criteria, such as status, priority, category, support group, assigned agent, and creation date.
 - **FR-035:** The system shall support pagination when retrieving ticket lists.
+- **FR-036:** Administrators shall manage service catalog items with a category, fulfillment support group, approval requirement, and designated approver.
+- **FR-037:** The system shall retain the selected service catalog item for each service request.
 
 # 4. Business Workflows
 
@@ -202,11 +204,11 @@ This section describes the main operational workflows in DeskFlow and how users 
 Incidents and service requests follow a structured ticket lifecycle.
 
 ### Ticket Creation
-1. An employee submits an incident or service request.
-2. The employee provides the required information, including title, description, category, priority, and any relevant IT asset.
-3. The system creates the ticket with an initial status of **Open**.
-4. The system records the requester and creation date.
-5. The ticket enters the assignment process.
+1. An employee submits an incident or selects a service request from the catalog.
+2. The employee provides the required information, including title, description, and any relevant IT asset. The requester provides service-specific details in the title and description.
+3. The system derives the request's category and fulfillment support group from that catalog item. Incidents use their selected category and its default support group.
+4. The system creates the ticket as **Pending Approval** when the catalog item requires approval; otherwise it creates the ticket as **Open**. Incidents start **Open**.
+5. The system records the requester and creation date. Requests that do not require approval enter the assignment process.
 
 ### Ticket Processing
 1. A ticket is assigned to an appropriate support group.
@@ -263,10 +265,10 @@ SLA calculations follow the working calendar and timing rules configured for the
 
 ## 4.4 Service Request Approval Workflow
 
-Some service requests require approval before the IT team can fulfill them.
+Some service requests require approval before the IT team can fulfill them. Each service catalog item defines whether approval is required and identifies its designated approver.
 
-1. An employee submits a service request.
-2. The system determines whether the request type requires approval.
+1. An employee selects a service request from the catalog and describes what they need in the ticket title and description.
+2. The system routes the request to its configured fulfillment support group.
 3. If approval is required, the request is sent to the designated approver.
 4. The request remains in **Pending Approval** until a decision is made.
 5. If approved, the request proceeds to the appropriate support group for fulfillment.

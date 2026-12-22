@@ -7,6 +7,9 @@ namespace DeskFlow.Core.Domain.RepositoriesContracts
     {
         Task<IReadOnlyCollection<SupportGroup>> GetAllAsync();
         Task<SupportGroup?> GetByIdAsync(int supportGroupId);
+        Task<SupportGroup> CreateAsync(SupportGroup supportGroup);
+        Task UpdateAsync(SupportGroup supportGroup);
+        Task<bool> DeactivateAsync(int supportGroupId);
         Task<IReadOnlyCollection<SupportGroupMember>> GetMembersAsync(int supportGroupId);
         Task SaveMemberAsync(SupportGroupMember member);
         Task<bool> RemoveMemberAsync(string userId, int supportGroupId);

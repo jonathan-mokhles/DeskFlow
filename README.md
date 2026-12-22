@@ -20,6 +20,7 @@ DeskFlow is a full-featured IT service desk system that routes tickets to operat
 - **Role-Based Access Control** — Admin, Agent, User
 - **Support-Group Routing** — categories define a default group; membership records distinguish Leaders from Technicians
 - **Ticket Lifecycle Management** — status transitions enforced by business rules per role
+- **Service Request Catalog** — configurable request forms, fulfillment routing, and approval policy
 - **SLA Tracking** — automatic breach detection with hourly background jobs
 - **Audit History** — every ticket change is logged with who made it and why
 - **File Attachments** — upload/download files per ticket with type and size validation
@@ -85,7 +86,7 @@ DeskFlow.Tests          → Unit tests (services) + Integration tests (controlle
 
 ## Support-Group Routing
 
-New tickets inherit `SupportGroupId` from the category's required `DefaultSupportGroupId`. Existing tickets are assigned to a group during the database migration. An Agent can belong to multiple groups, with a unique membership per user/group pair and a responsibility of `Leader` or `Technician`. Agents can access their group queues; Technicians can assign themselves, while Leaders can assign other Agents in the same group. Admins manage group memberships through the support-group endpoints.
+Incidents inherit `SupportGroupId` from the category's required `DefaultSupportGroupId`. Service requests are selected from the service catalog and use the catalog item's category and fulfillment group. Catalog items define whether approval is required and the designated approver. An Agent can belong to multiple groups, with a unique membership per user/group pair and a responsibility of `Leader` or `Technician`.
 
 ## API Highlights
 
@@ -93,7 +94,12 @@ New tickets inherit `SupportGroupId` from the category's required `DefaultSuppor
 |---|---|---|
 | `POST` | `/api/auth/login` | Login and receive JWT + refresh token |
 | `POST` | `/api/auth/refresh-token` | Rotate tokens |
-| `POST` | `/api/tickets` | Open a new ticket and route it to the category's default group |
+| `POST` | `/api/tickets` | Open an incident or submit a catalog-backed service request |
+| `GET` | `/api/service-catalog` | List active service catalog items |
+| `GET` | `/api/service-catalog/{id}` | Get a service catalog item |
+| `POST` | `/api/service-catalog` | Create a service catalog item (Admin) |
+| `PUT` | `/api/service-catalog/{id}` | Update a service catalog item (Admin) |
+| `DELETE` | `/api/service-catalog/{id}` | Deactivate a service catalog item (Admin) |
 | `GET` | `/api/SupportGroup` | List support groups |
 | `GET` | `/api/SupportGroup/{supportGroupId}/members` | List group members |
 | `PUT` | `/api/SupportGroup/{supportGroupId}/members/{userId}` | Add an Agent or change their responsibility |
@@ -104,6 +110,12 @@ New tickets inherit `SupportGroupId` from the category's required `DefaultSuppor
 | `GET` | `/api/tickets/{id}/history` | View audit log |
 | `POST` | `/api/tickets/{id}/attachments` | Upload file |
 | `GET` | `/api/tickets/{id}/comments` | Get comments |
+
+### Service request intake
+
+Administrators define catalog items with `POST /api/service-catalog`. Each item specifies its category, fulfillment support group, approval requirement, and designated approver (when required). Users can discover active items with `GET /api/service-catalog`.
+
+Submit a service request through `POST /api/tickets` with `Type: 1` and `ServiceCatalogItemId`. Provide the request-specific information in the ticket title and description. The system derives the category and fulfillment group from the catalog item. `CategoryId` is used for incidents, not service requests. Items requiring approval start in the existing `Approval` status; approval decisions still use the current ticket-status workflow and are not yet restricted to the designated approver.
 
 ---
 ## Getting Started

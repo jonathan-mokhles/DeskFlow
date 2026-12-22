@@ -17,6 +17,7 @@ namespace DeskFlow.Core.Domain.RepositoriesContracts
         Task UpdateStatus(int ticketId, TicketStatus newStatus, string userID);
         Task UpdateImpactUrgencyAsync(Ticket ticket);
         Task AssignTechnician(int ticketId, string technicianId, string userID);
+        Task ReassignSupportGroupAsync(int ticketId, int supportGroupId, string userId);
         Task<TicketDTO?> GetTicketAsync(int ticketId);
         Task<IEnumerable<TicketAuditHistoryDTO>> GetTicketHisoryAsync(int ticketId);
         Task<TicketUsersEmails> GetTicketUsersEmailsAsync(int ticketId);
