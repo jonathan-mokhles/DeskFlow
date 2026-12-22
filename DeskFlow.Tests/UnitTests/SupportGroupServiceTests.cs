@@ -1,6 +1,7 @@
 using DeskFlow.Core.Domain.Entity;
 using DeskFlow.Core.Domain.RepositoriesContracts;
 using DeskFlow.Core.Domain.IdentityEntity;
+using DeskFlow.Core.DTOs.shared;
 using DeskFlow.Core.DTOs.SupportGroupDTOs;
 using DeskFlow.Core.Enums;
 using DeskFlow.Core.Services;
@@ -16,12 +17,17 @@ namespace DeskFlow.Tests.UnitTests
         private readonly Mock<IUnitOfWork> _unitOfWork = new();
         private readonly Mock<ISupportGroupRepository> _supportGroups = new();
         private readonly Mock<IIdentityService> _identityService = new();
+        private readonly Mock<ISystemAuditLogRepository> _systemAuditLog = new();
+        private readonly Mock<ICurrentUserService> _currentUser = new();
         private readonly ISupportGroupService _service;
 
         public SupportGroupServiceTests()
         {
             _unitOfWork.SetupGet(unitOfWork => unitOfWork.SupportGroup).Returns(_supportGroups.Object);
-            _service = new SupportGroupService(_unitOfWork.Object, _identityService.Object);
+            _unitOfWork.SetupGet(unitOfWork => unitOfWork.SystemAuditLog).Returns(_systemAuditLog.Object);
+            _systemAuditLog.Setup(repository => repository.CreateAsync(It.IsAny<SystemAuditLog>())).Returns(Task.CompletedTask);
+            _currentUser.SetupGet(user => user.Id).Returns("admin-1");
+            _service = new SupportGroupService(_unitOfWork.Object, _identityService.Object, _currentUser.Object);
         }
 
         [Fact]

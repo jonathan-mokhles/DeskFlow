@@ -8,6 +8,7 @@ namespace DeskFlow.Core.Domain.RepositoriesContracts
     {
         ITicketRepository Ticket { get; }
         ITicketAuditLogRepository TicketAuditLog { get; }
+        ISystemAuditLogRepository SystemAuditLog { get; }
         ITicketCommentRepository TicketComment { get; }
         ISLASettingRepository SLASetting { get; }
         ICategoryRepository Category { get; }

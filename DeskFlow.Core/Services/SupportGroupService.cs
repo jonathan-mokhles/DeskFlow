@@ -1,5 +1,7 @@
 using DeskFlow.Core.Domain.Entity;
 using DeskFlow.Core.Domain.RepositoriesContracts;
+using DeskFlow.Core.Domain.Entity;
+using DeskFlow.Core.DTOs.shared;
 using DeskFlow.Core.DTOs.SupportGroupDTOs;
 using DeskFlow.Core.Enums;
 using DeskFlow.Core.Exceptions;
@@ -12,11 +14,13 @@ namespace DeskFlow.Core.Services
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IIdentityService _identityService;
+        private readonly ICurrentUserService _currentUser;
 
-        public SupportGroupService(IUnitOfWork unitOfWork, IIdentityService identityService)
+        public SupportGroupService(IUnitOfWork unitOfWork, IIdentityService identityService, ICurrentUserService currentUser)
         {
             _unitOfWork = unitOfWork;
             _identityService = identityService;
+            _currentUser = currentUser;
         }
 
         public async Task<IReadOnlyCollection<SupportGroupResponseDTO>> GetAllAsync()
@@ -49,6 +53,14 @@ namespace DeskFlow.Core.Services
             };
 
             await _unitOfWork.SupportGroup.CreateAsync(group);
+            await _unitOfWork.SystemAuditLog.CreateAsync(new SystemAuditLog
+            {
+                EntityType = "SupportGroup",
+                Action = "Created",
+                NewValue = $"Name: {group.Name}, Description: {group.Description}, IsActive: {group.IsActive}",
+                PerformedById = _currentUser.Id,
+                OccurredAt = DateTime.UtcNow
+            });
             await _unitOfWork.CommitAsync();
             return group.Id;
         }
@@ -57,23 +69,46 @@ namespace DeskFlow.Core.Services
         {
             var group = await GetGroupOrThrowAsync(supportGroupId);
             await ValidateNameAsync(request.Name, supportGroupId);
+            var oldName = group.Name;
+            var oldDescription = group.Description;
+            var oldIsActive = group.IsActive;
 
             group.Name = request.Name.Trim();
             group.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
             group.IsActive = request.IsActive;
 
             await _unitOfWork.SupportGroup.UpdateAsync(group);
+            await _unitOfWork.SystemAuditLog.CreateAsync(new SystemAuditLog
+            {
+                EntityType = "SupportGroup",
+                EntityId = group.Id.ToString(),
+                Action = "Updated",
+                OldValue = $"Name: {oldName}, Description: {oldDescription}, IsActive: {oldIsActive}",
+                NewValue = $"Name: {group.Name}, Description: {group.Description}, IsActive: {group.IsActive}",
+                PerformedById = _currentUser.Id,
+                OccurredAt = DateTime.UtcNow
+            });
             await _unitOfWork.CommitAsync();
         }
 
         public async Task DeleteAsync(int supportGroupId)
         {
-            await GetGroupOrThrowAsync(supportGroupId);
+            var group = await GetGroupOrThrowAsync(supportGroupId);
             if (!await _unitOfWork.SupportGroup.DeactivateAsync(supportGroupId))
             {
                 throw new NotFoundException("Support group not found.");
             }
 
+            await _unitOfWork.SystemAuditLog.CreateAsync(new SystemAuditLog
+            {
+                EntityType = "SupportGroup",
+                EntityId = supportGroupId.ToString(),
+                Action = "Deactivated",
+                OldValue = $"Name: {group.Name}, IsActive: true",
+                NewValue = $"Name: {group.Name}, IsActive: false",
+                PerformedById = _currentUser.Id,
+                OccurredAt = DateTime.UtcNow
+            });
             await _unitOfWork.CommitAsync();
         }
 
@@ -124,6 +159,15 @@ namespace DeskFlow.Core.Services
                 SupportGroupId = supportGroupId,
                 Responsibility = request.Responsibility
             });
+            await _unitOfWork.SystemAuditLog.CreateAsync(new SystemAuditLog
+            {
+                EntityType = "SupportGroupMembership",
+                EntityId = $"{supportGroupId}/{userId}",
+                Action = "Set",
+                NewValue = $"User: {user.FullName}, Responsibility: {request.Responsibility}",
+                PerformedById = _currentUser.Id,
+                OccurredAt = DateTime.UtcNow
+            });
             await _unitOfWork.CommitAsync();
         }
 
@@ -135,6 +179,16 @@ namespace DeskFlow.Core.Services
                 throw new NotFoundException("Support group membership not found.");
             }
 
+            await _unitOfWork.SystemAuditLog.CreateAsync(new SystemAuditLog
+            {
+                EntityType = "SupportGroupMembership",
+                EntityId = $"{supportGroupId}/{userId}",
+                Action = "Removed",
+                OldValue = $"SupportGroupId: {supportGroupId}",
+                NewValue = $"UserId: {userId}",
+                PerformedById = _currentUser.Id,
+                OccurredAt = DateTime.UtcNow
+            });
             await _unitOfWork.CommitAsync();
         }
 

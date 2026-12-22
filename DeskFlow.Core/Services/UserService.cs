@@ -1,4 +1,5 @@
-﻿using DeskFlow.Core.Domain.IdentityEntity;
+﻿using DeskFlow.Core.Domain.Entity;
+using DeskFlow.Core.Domain.IdentityEntity;
 using DeskFlow.Core.Domain.RepositoriesContracts;
 using DeskFlow.Core.DTOs.UsersDTOs;
 using DeskFlow.Core.Exceptions;
@@ -6,16 +7,19 @@ using DeskFlow.Core.Mappings;
 using DeskFlow.Core.ServicesContracts;
 using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations;
+using DeskFlow.Core.DTOs.shared;
 namespace DeskFlow.Core.Services
 {
     public class UserService : IUserService
     {
         private readonly IIdentityService _identityService;
         private readonly IUnitOfWork _unitOfWork;
-        public UserService(IIdentityService identityService, IUnitOfWork unitOfWork)
+        private readonly ICurrentUserService _currentUser;
+        public UserService(IIdentityService identityService, IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         {
            _identityService = identityService;
            _unitOfWork = unitOfWork;
+           _currentUser = currentUser;
         }
 
 
@@ -51,6 +55,17 @@ namespace DeskFlow.Core.Services
                 throw new ValidationException(string.Join(", ", result.Errors.Select(e => e.Description)));
             }
 
+            await _unitOfWork.SystemAuditLog.CreateAsync(new SystemAuditLog
+            {
+                EntityType = "User",
+                EntityId = newUser.Id,
+                Action = "Created",
+                NewValue = $"Email: {newUser.Email}, FullName: {newUser.FullName}, Role: {registerDTO.Role}",
+                PerformedById = _currentUser.Id,
+                OccurredAt = DateTime.UtcNow
+            });
+            await _unitOfWork.CommitAsync();
+
             return newUser;
 
         }
@@ -64,8 +79,10 @@ namespace DeskFlow.Core.Services
                 throw new NotFoundException("User not found");
             }
 
-            updateDTO.ApplyTo(userToUpdate);
+            var oldEmail = userToUpdate.Email;
+            var oldFullName = userToUpdate.FullName;
             var oldRoles = await _identityService.GetUserRolesAsync(userToUpdate);
+            updateDTO.ApplyTo(userToUpdate);
 
             if(oldRoles.FirstOrDefault() != updateDTO.Role)
             {
@@ -77,7 +94,22 @@ namespace DeskFlow.Core.Services
                 await _identityService.AddToRoleAsync(userToUpdate, updateDTO.Role);
             }
 
-            return await _identityService.UpdateUserAsync(userToUpdate);
+            var result = await _identityService.UpdateUserAsync(userToUpdate);
+            if (result.Succeeded)
+            {
+                await _unitOfWork.SystemAuditLog.CreateAsync(new SystemAuditLog
+                {
+                    EntityType = "User",
+                    EntityId = Id,
+                    Action = "Updated",
+                    OldValue = $"Email: {oldEmail}, FullName: {oldFullName}, Roles: {string.Join(", ", oldRoles)}",
+                    NewValue = $"Email: {userToUpdate.Email}, FullName: {userToUpdate.FullName}, Role: {updateDTO.Role}",
+                    PerformedById = _currentUser.Id,
+                    OccurredAt = DateTime.UtcNow
+                });
+                await _unitOfWork.CommitAsync();
+            }
+            return result;
         }
 
         public async Task<IdentityResult> DeactivateUserAsync(string Id)
@@ -88,7 +120,22 @@ namespace DeskFlow.Core.Services
                 throw new NotFoundException("User not found");
             }
             userToDelete.IsActive = false;
-            return await _identityService.UpdateUserAsync(userToDelete);
+            var result = await _identityService.UpdateUserAsync(userToDelete);
+            if (result.Succeeded)
+            {
+                await _unitOfWork.SystemAuditLog.CreateAsync(new SystemAuditLog
+                {
+                    EntityType = "User",
+                    EntityId = Id,
+                    Action = "Deactivated",
+                    OldValue = "IsActive: true",
+                    NewValue = "IsActive: false",
+                    PerformedById = _currentUser.Id,
+                    OccurredAt = DateTime.UtcNow
+                });
+                await _unitOfWork.CommitAsync();
+            }
+            return result;
         }
 
         public async Task<UserResponseDTO> GetUserByIdAsync(string Id)

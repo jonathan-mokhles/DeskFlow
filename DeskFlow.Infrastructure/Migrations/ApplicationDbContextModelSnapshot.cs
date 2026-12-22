@@ -347,6 +347,54 @@ namespace DeskFlow.Infrastructure.Migrations
                     b.ToTable("SupportGroupMembers");
                 });
 
+            modelBuilder.Entity("DeskFlow.Core.Domain.Entity.SystemAuditLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EntityId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NewValue")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OldValue")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("PerformedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PerformedById");
+
+                    b.ToTable("SystemAuditLogs");
+                });
+
             modelBuilder.Entity("DeskFlow.Core.Domain.Entity.Ticket", b =>
                 {
                     b.Property<int>("Id")
@@ -880,6 +928,17 @@ namespace DeskFlow.Infrastructure.Migrations
                     b.Navigation("SupportGroup");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("DeskFlow.Core.Domain.Entity.SystemAuditLog", b =>
+                {
+                    b.HasOne("DeskFlow.Core.Domain.IdentityEntity.ApplicationUser", "PerformedBy")
+                        .WithMany()
+                        .HasForeignKey("PerformedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PerformedBy");
                 });
 
             modelBuilder.Entity("DeskFlow.Core.Domain.Entity.Ticket", b =>

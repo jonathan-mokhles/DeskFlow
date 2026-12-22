@@ -1,24 +1,37 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using DeskFlow.Core.Domain.Entity;
 using DeskFlow.Core.Domain.RepositoriesContracts;
 using DeskFlow.Core.DTOs.CategoryDTOs;
 using DeskFlow.Core.Mappings;
 using DeskFlow.Core.ServicesContracts;
+using DeskFlow.Core.DTOs.shared;
 
 namespace DeskFlow.Core.Services
 {
     public class CategoryService : ICategoryService
     {
-        IUnitOfWork _unitOfWork;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ICurrentUserService _currentUser;
 
-        public CategoryService(IUnitOfWork unitOfWork)
+        public CategoryService(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         {
             _unitOfWork = unitOfWork;
+            _currentUser = currentUser;
         }
+
         public async Task<CategoryResponseDTO> CreateCategoryAsync(CreateCategoryDTO categoryDTO)
         {
             var category = await _unitOfWork.Category.CreateAsync(categoryDTO.ToEntity());
+            await _unitOfWork.SystemAuditLog.CreateAsync(new SystemAuditLog
+            {
+                EntityType = "Category",
+                Action = "Created",
+                NewValue = $"Name: {category.Name}, DefaultSupportGroupId: {category.DefaultSupportGroupId}",
+                PerformedById = _currentUser.Id,
+                OccurredAt = DateTime.UtcNow
+            });
             await _unitOfWork.CommitAsync();
 
             return category.ToResponseDto();

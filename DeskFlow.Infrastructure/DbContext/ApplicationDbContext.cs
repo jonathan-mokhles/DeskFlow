@@ -26,6 +26,7 @@ namespace DeskFlow.Infrastructure.DbContext
         public DbSet<TicketComment> TicketComments { get; set; }
         public DbSet<TicketAttachment> TicketAttachments { get; set; }
         public DbSet<TicketAuditLog> TicketAuditLog { get; set; }
+        public DbSet<SystemAuditLog> SystemAuditLogs { get; set; }
         public DbSet<SLASetting> SLASettings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -121,6 +122,12 @@ namespace DeskFlow.Infrastructure.DbContext
                 .HasOne(s => s.ChangedBy)
                 .WithMany()
                 .HasForeignKey(s => s.ChangedById)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SystemAuditLog>()
+                .HasOne(log => log.PerformedBy)
+                .WithMany()
+                .HasForeignKey(log => log.PerformedById)
                 .OnDelete(DeleteBehavior.Restrict);
 
             //  Relationship: Users belonging to a Department (Members)

@@ -4,6 +4,8 @@ using Moq;
 using DeskFlow.Core.DTOs.UsersDTOs;
 using DeskFlow.Core.Domain.RepositoriesContracts;
 using DeskFlow.Core.Domain.IdentityEntity;
+using DeskFlow.Core.Domain.Entity;
+using DeskFlow.Core.DTOs.shared;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using FluentAssertions;
@@ -17,14 +19,21 @@ namespace DeskFlow.Tests.UnitTests
         private readonly Mock<IIdentityService> _identityService;
         private readonly Mock<IUserRepository> _userRepository;
         private readonly Mock<IUnitOfWork> _unitOfWork;
+        private readonly Mock<ISystemAuditLogRepository> _systemAuditLog;
+        private readonly Mock<ICurrentUserService> _currentUser;
 
         public UserServiceTests()
         {
             _identityService = new Mock<IIdentityService>();
             _userRepository = new Mock<IUserRepository>();
             _unitOfWork = new Mock<IUnitOfWork>();
+            _systemAuditLog = new Mock<ISystemAuditLogRepository>();
+            _currentUser = new Mock<ICurrentUserService>();
             _unitOfWork.SetupGet(x => x.User).Returns(_userRepository.Object);
-            _userService = new UserService(_identityService.Object, _unitOfWork.Object);
+            _unitOfWork.SetupGet(x => x.SystemAuditLog).Returns(_systemAuditLog.Object);
+            _systemAuditLog.Setup(repository => repository.CreateAsync(It.IsAny<SystemAuditLog>())).Returns(Task.CompletedTask);
+            _currentUser.SetupGet(user => user.Id).Returns("admin-1");
+            _userService = new UserService(_identityService.Object, _unitOfWork.Object, _currentUser.Object);
         }
 
 

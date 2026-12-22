@@ -28,5 +28,6 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
         public string? ReportedByName { get; set; } = string.Empty;
         public bool SLAResponseBreached { get; set; } = false;
         public bool SLAResolutionBreached { get; set; } = false;
+        public DateTime CreatedDate { get; set; }
     }
 }

@@ -70,6 +70,34 @@ namespace DeskFlow.Infrastructure.Repositories
             {
                 query = query.Where(t => t.CategoryId == queryParams.categoryId);
             }
+            if (queryParams.SupportGroupId is not null)
+            {
+                query = query.Where(t => t.SupportGroupId == queryParams.SupportGroupId);
+            }
+            if (!string.IsNullOrWhiteSpace(queryParams.SearchTerm))
+            {
+                var search = queryParams.SearchTerm.Trim();
+                query = query.Where(t =>
+                    t.Title.Contains(search) ||
+                    t.Description.Contains(search));
+            }
+            if (queryParams.CreatedFrom is not null)
+            {
+                query = query.Where(t => t.CreatedDate >= queryParams.CreatedFrom.Value);
+            }
+            if (queryParams.CreatedTo is not null)
+            {
+                query = query.Where(t => t.CreatedDate <= queryParams.CreatedTo.Value);
+            }
+
+            query = queryParams.SortBy?.Trim().ToLowerInvariant() switch
+            {
+                "title" => queryParams.SortDescending ? query.OrderByDescending(t => t.Title) : query.OrderBy(t => t.Title),
+                "priority" => queryParams.SortDescending ? query.OrderByDescending(t => t.Priority) : query.OrderBy(t => t.Priority),
+                "status" => queryParams.SortDescending ? query.OrderByDescending(t => t.Status) : query.OrderBy(t => t.Status),
+                "createddate" => queryParams.SortDescending ? query.OrderByDescending(t => t.CreatedDate) : query.OrderBy(t => t.CreatedDate),
+                _ => queryParams.SortDescending ? query.OrderByDescending(t => t.CreatedDate) : query.OrderByDescending(t => t.CreatedDate)
+            };
 
             queryParams.PageSize = Math.Min(queryParams.PageSize, 100);
             int skip = (queryParams.PageNumber - 1) * queryParams.PageSize;
@@ -91,6 +119,7 @@ namespace DeskFlow.Infrastructure.Repositories
                 DepartmentName = t.ReportedBy.Department != null ? t.ReportedBy.Department.Name : null,
                 SupportGroupId = t.SupportGroupId,
                 SupportGroupName = t.SupportGroup != null ? t.SupportGroup.Name : null,
+                CreatedDate = t.CreatedDate,
                 ServiceCatalogItemId = t.ServiceCatalogItemId,
                 ServiceCatalogItemName = t.ServiceCatalogItem != null ? t.ServiceCatalogItem.Name : null
             }).Skip(skip).Take(queryParams.PageSize).ToListAsync();

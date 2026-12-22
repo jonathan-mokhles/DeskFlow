@@ -16,6 +16,12 @@ namespace DeskFlow.Core.DTOs.TicketDTOs
         public TicketUrgency? Urgency { get; set; }
         public int? DepartmentId { get; set; }
         public int? categoryId { get; set; }
+        public int? SupportGroupId { get; set; }
+        public string? SearchTerm { get; set; }
+        public DateTime? CreatedFrom { get; set; }
+        public DateTime? CreatedTo { get; set; }
+        public string? SortBy { get; set; }
+        public bool SortDescending { get; set; }
         public string? ReporterId { get; set; }
         public string? AssignedToId { get; set; }
 

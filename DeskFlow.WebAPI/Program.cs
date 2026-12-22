@@ -104,6 +104,7 @@ builder.Services.AddScoped<IBackgroundJobService, BackgroundJobService>();
 
 builder.Services.AddScoped<ITicketRepository, TicketRepository>();
 builder.Services.AddScoped<ITicketAuditLogRepository, TicketAuditLogRepository>();
+builder.Services.AddScoped<ISystemAuditLogRepository, SystemAuditLogRepository>();
 builder.Services.AddScoped<ISLASettingRepository, SLASettingRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IServiceCatalogRepository, ServiceCatalogRepository>();

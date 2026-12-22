@@ -10,6 +10,7 @@ namespace DeskFlow.Infrastructure.Repositories
 
         public ITicketRepository Ticket { get; }
         public ITicketAuditLogRepository TicketAuditLog { get; }
+        public ISystemAuditLogRepository SystemAuditLog { get; }
         public ITicketCommentRepository TicketComment { get; }
         public ISLASettingRepository SLASetting { get; }
         public ICategoryRepository Category { get; }
@@ -22,6 +23,7 @@ namespace DeskFlow.Infrastructure.Repositories
             ApplicationDbContext context,
             ITicketRepository ticket,
             ITicketAuditLogRepository ticketAuditLog,
+            ISystemAuditLogRepository systemAuditLog,
             ITicketCommentRepository ticketComment,
             ISLASettingRepository slaSetting,
             ICategoryRepository category,
@@ -35,6 +37,7 @@ namespace DeskFlow.Infrastructure.Repositories
 
             Ticket = ticket;
             TicketAuditLog = ticketAuditLog;
+            SystemAuditLog = systemAuditLog;
             TicketComment = ticketComment;
             SLASetting = slaSetting;
             Category = category;
